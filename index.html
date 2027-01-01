@@ -9,12 +9,14 @@
 <style>
 body{font-family:Arial,sans-serif;background:#f2f5f3;margin:0;color:#222}
 header{background:#174c37;color:white;text-align:center;padding:18px}
-main{max-width:1000px;margin:20px auto;padding:12px}
+main{max-width:1100px;margin:20px auto;padding:12px}
 .card{background:white;padding:18px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 8px #ddd}
 input,select,button{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;font-size:16px}
 button{background:#176b49;color:white;border:0;border-radius:7px;cursor:pointer}
 button:disabled{opacity:.6}
-.remove-btn{background:#a52828}
+.remove-btn,.delete-btn{background:#a52828}
+.edit-btn{background:#245c9b}
+.cancel-btn{background:#666}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}
 .stat{background:#e4f1e9;padding:18px;text-align:center;border-radius:9px}
 .stat strong{display:block;font-size:27px;color:#174c37;margin-top:8px}
@@ -28,6 +30,8 @@ th{background:#e4f1e9}
 .member-box{border:1px solid #cbd8d0;padding:12px;border-radius:9px;margin:12px 0;background:#f9fbf9}
 .member-box h4{margin:4px 0 10px;color:#174c37}
 label{display:block;margin-top:8px;font-weight:bold}
+.action-buttons{display:flex;gap:6px;min-width:150px}
+.action-buttons button{margin:2px;padding:9px;font-size:14px}
 </style>
 </head>
 <body>
@@ -117,10 +121,37 @@ label{display:block;margin-top:8px;font-weight:bold}
 <h3>સભ્યોની યાદી</h3>
 <div class="table-wrap">
 <table>
-<thead><tr><th>ગામ</th><th>કુટુંબના પ્રથમ સભ્યનું નામ</th><th>સભ્યનું નામ</th><th>સ્ત્રી / પુરુષ</th><th>જન્મ તારીખ</th></tr></thead>
+<thead>
+<tr>
+<th>ગામ</th>
+<th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
+<th>સભ્યનું નામ</th>
+<th>સ્ત્રી / પુરુષ</th>
+<th>જન્મ તારીખ</th>
+<th id="actionHeader" style="display:none">કાર્યવાહી</th>
+</tr>
+</thead>
 <tbody id="members"></tbody>
 </table>
 </div>
+</div>
+
+<div class="card" id="editMemberCard" style="display:none">
+<h3>સભ્યની માહિતીમાં ફેરફાર કરો</h3>
+
+<label>ગામ પસંદ કરો</label>
+<select id="editVillage">
+<option value="">ગામ પસંદ કરો</option>
+</select>
+
+<label>કુટુંબના પ્રથમ સભ્યનું નામ</label>
+<input id="editHeadName" placeholder="પ્રથમ સભ્યનું નામ">
+
+<div id="editMemberFields"></div>
+
+<button id="updateMemberButton" onclick="updateMember()">ફેરફાર સેવ કરો</button>
+<button type="button" class="cancel-btn" onclick="cancelEdit()">રદ કરો</button>
+<p id="editMessage" class="message"></p>
 </div>
 
 </div>
@@ -129,7 +160,7 @@ label{display:block;margin-top:8px;font-weight:bold}
 <script>
 const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co";
 
-// અહીં તમારી હાલની Publishable Key જ રાખવી.
+// તમારી હાલની Publishable Key અહીં પેસ્ટ કરો.
 const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -137,6 +168,8 @@ const ADMIN_ID = "8d2eb6af-52c9-43f1-8865-98e3c88069ce";
 
 let isAdmin = false;
 let memberRowCount = 0;
+let editingMemberId = null;
+let villageCache = [];
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -147,6 +180,14 @@ function safe(value) {
 function field(row,name) {
   const key = Object.keys(row).find(k => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : "";
+}
+
+async function checkAdmin() {
+  const {data,error} = await db.auth.getUser();
+  if(error) throw error;
+  if(!data.user || data.user.id !== ADMIN_ID) {
+    throw new Error("ફક્ત Admin જ આ કાર્ય કરી શકે છે.");
+  }
 }
 
 async function loginUser() {
@@ -185,6 +226,7 @@ async function showDashboard(user) {
 
   document.getElementById("addVillageCard").style.display = isAdmin ? "block" : "none";
   document.getElementById("addFamilyCard").style.display = isAdmin ? "block" : "none";
+  document.getElementById("actionHeader").style.display = isAdmin ? "table-cell" : "none";
 
   await loadData();
 }
@@ -201,6 +243,7 @@ async function loadData() {
 
     const villages = v.data || [];
     const members = m.data || [];
+    villageCache = villages;
 
     document.getElementById("vcount").textContent = villages.length;
     document.getElementById("mcount").textContent = members.length;
@@ -233,7 +276,6 @@ async function loadData() {
         <td>${safe(field(x,"District"))}</td>
       </tr>`).join("") || '<tr><td colspan="3">હજુ કોઈ ગામ ઉમેર્યું નથી.</td></tr>';
 
-    // કુટુંબોની યાદી સભ્યોના Family_head પરથી તૈયાર થાય છે.
     const familyMap = new Map();
 
     members.forEach(x => {
@@ -261,27 +303,46 @@ async function loadData() {
         </tr>`).join("") ||
       '<tr><td colspan="2">હજુ કોઈ કુટુંબ નથી.</td></tr>';
 
-    document.getElementById("members").innerHTML = members.map(x => `
+    document.getElementById("members").innerHTML = members.map(x => {
+      const id = Number(field(x,"id"));
+      const actions = isAdmin ? `
+        <td>
+          <div class="action-buttons">
+            <button class="edit-btn" onclick="editMember(${id})">Edit</button>
+            <button class="delete-btn" onclick="deleteMember(${id})">Delete</button>
+          </div>
+        </td>` : "";
+
+      return `
       <tr>
         <td>${safe(villageMap[String(field(x,"Village_id"))] || "")}</td>
         <td>${safe(field(x,"Family_head"))}</td>
         <td>${safe(field(x,"Member_Name"))}</td>
         <td>${safe(field(x,"Gender"))}</td>
         <td>${safe(field(x,"DOB"))}</td>
-      </tr>`).join("") || '<tr><td colspan="5">હજુ સભ્યો નથી.</td></tr>';
+        ${actions}
+      </tr>`;
+    }).join("") || `<tr><td colspan="${isAdmin ? 6 : 5}">હજુ સભ્યો નથી.</td></tr>`;
 
-    const villageSelect = document.getElementById("familyVillage");
-    const previous = villageSelect.value;
-
-    villageSelect.innerHTML = '<option value="">ગામ પસંદ કરો</option>' +
-      villages.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
-
-    if(villages.some(x => String(field(x,"id")) === previous)) {
-      villageSelect.value = previous;
-    }
+    fillVillageSelect("familyVillage");
+    fillVillageSelect("editVillage");
 
   } catch(error) {
     alert("ડેટા લોડ કરવામાં ભૂલ: " + error.message);
+  }
+}
+
+function fillVillageSelect(elementId) {
+  const select = document.getElementById(elementId);
+  const previous = select.value;
+
+  select.innerHTML = '<option value="">ગામ પસંદ કરો</option>' +
+    villageCache.map(x =>
+      `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`
+    ).join("");
+
+  if(villageCache.some(x => String(field(x,"id")) === previous)) {
+    select.value = previous;
   }
 }
 
@@ -301,12 +362,7 @@ async function addVillage() {
   msg.textContent = "ગામ સેવ થઈ રહ્યું છે...";
 
   try {
-    const {data:authData,error:authError} = await db.auth.getUser();
-    if(authError) throw authError;
-
-    if(!authData.user || authData.user.id !== ADMIN_ID) {
-      throw new Error("ફક્ત Admin જ ગામ સેવ કરી શકે છે.");
-    }
+    await checkAdmin();
 
     const {error} = await db.from("Villages").insert([{
       Village_Name:name,
@@ -333,7 +389,7 @@ async function addVillage() {
   }
 }
 
-function memberFields(index, isHead=false) {
+function memberFields(index,isHead=false) {
   return `
     <div class="member-box">
       <h4>${isHead ? "પ્રથમ સભ્ય" : "સભ્ય " + index}</h4>
@@ -400,7 +456,6 @@ function memberFields(index, isHead=false) {
 
 function setupFamilyForm() {
   memberRowCount = 0;
-
   document.getElementById("headMemberBox").innerHTML = memberFields(1,true);
   document.getElementById("otherMembers").innerHTML = "";
   document.getElementById("headName").value = "";
@@ -412,10 +467,8 @@ function setupFamilyForm() {
 
 function addMemberRow() {
   memberRowCount++;
-
   const container = document.getElementById("otherMembers");
   const wrapper = document.createElement("div");
-
   wrapper.innerHTML = memberFields(memberRowCount+1,false);
   container.appendChild(wrapper.firstElementChild);
 }
@@ -440,12 +493,7 @@ async function saveMembers() {
   msg.textContent = "બધા સભ્યો સેવ થઈ રહ્યા છે...";
 
   try {
-    const {data:authData,error:authError} = await db.auth.getUser();
-    if(authError) throw authError;
-
-    if(!authData.user || authData.user.id !== ADMIN_ID) {
-      throw new Error("ફક્ત Admin જ સભ્યો સેવ કરી શકે છે.");
-    }
+    await checkAdmin();
 
     const memberBoxes = [
       document.getElementById("headMemberBox").querySelector(".member-box"),
@@ -454,11 +502,9 @@ async function saveMembers() {
 
     const memberData = memberBoxes.map(box => {
       const row = {};
-
       box.querySelectorAll("[data-field]").forEach(input => {
         row[input.dataset.field] = input.value.trim();
       });
-
       return row;
     });
 
@@ -466,16 +512,13 @@ async function saveMembers() {
       throw new Error("દરેક સભ્યનું નામ ભરો.");
     }
 
-    // દરેક સભ્ય સીધો Members ટેબલમાં સેવ થાય છે.
-    // Families ટેબલનો ઉપયોગ થતો નથી.
     const rows = memberData.map(x => ({
       ...x,
-      Village_id: Number(villageId),
-      Family_head: headName
+      Village_id:Number(villageId),
+      Family_head:headName
     }));
 
     const {error} = await db.from("Members").insert(rows);
-
     if(error) throw error;
 
     msg.textContent = "બધા સભ્યો સફળતાપૂર્વક સેવ થયા.";
@@ -483,7 +526,6 @@ async function saveMembers() {
 
     setupFamilyForm();
     document.getElementById("familyVillage").value = "";
-
     await loadData();
 
   } catch(error) {
@@ -491,6 +533,129 @@ async function saveMembers() {
     msg.className = "message";
   } finally {
     btn.disabled = false;
+  }
+}
+
+// સભ્યની માહિતી Edit કરવા માટે
+async function editMember(id) {
+  try {
+    await checkAdmin();
+
+    const {data,error} = await db.from("Members")
+      .select("*")
+      .eq("id",id)
+      .single();
+
+    if(error) throw error;
+
+    editingMemberId = id;
+
+    fillVillageSelect("editVillage");
+    document.getElementById("editVillage").value = String(field(data,"Village_id") || "");
+    document.getElementById("editHeadName").value = field(data,"Family_head") || "";
+
+    document.getElementById("editMemberFields").innerHTML = memberFields(1,true);
+
+    const box = document.getElementById("editMemberFields").querySelector(".member-box");
+
+    box.querySelectorAll("[data-field]").forEach(input => {
+      const value = field(data,input.dataset.field);
+      input.value = value ?? "";
+    });
+
+    document.getElementById("editMemberCard").style.display = "block";
+    document.getElementById("editMessage").textContent = "";
+    document.getElementById("editMemberCard").scrollIntoView({behavior:"smooth"});
+
+  } catch(error) {
+    alert("સભ્યની માહિતી ખોલવામાં ભૂલ: " + error.message);
+  }
+}
+
+// Edit કરેલી માહિતી સેવ કરવા માટે
+async function updateMember() {
+  const msg = document.getElementById("editMessage");
+  const btn = document.getElementById("updateMemberButton");
+  const villageId = document.getElementById("editVillage").value;
+  const headName = document.getElementById("editHeadName").value.trim();
+
+  if(!editingMemberId) {
+    msg.textContent = "સભ્ય પસંદ કરવામાં ભૂલ.";
+    return;
+  }
+
+  if(!villageId || !headName) {
+    msg.textContent = "ગામ અને પ્રથમ સભ્યનું નામ બંને ભરો.";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "ફેરફાર સેવ થઈ રહ્યા છે...";
+
+  try {
+    await checkAdmin();
+
+    const box = document.getElementById("editMemberFields").querySelector(".member-box");
+    const row = {};
+
+    box.querySelectorAll("[data-field]").forEach(input => {
+      row[input.dataset.field] = input.value.trim();
+    });
+
+    if(!row.Member_Name) {
+      throw new Error("સભ્યનું નામ ખાલી રાખી શકાતું નથી.");
+    }
+
+    row.Village_id = Number(villageId);
+    row.Family_head = headName;
+
+    const {error} = await db.from("Members")
+      .update(row)
+      .eq("id",editingMemberId);
+
+    if(error) throw error;
+
+    msg.textContent = "સભ્યની માહિતી સફળતાપૂર્વક બદલાઈ ગઈ.";
+    msg.className = "message success";
+
+    cancelEdit();
+    await loadData();
+
+  } catch(error) {
+    msg.textContent = "ફેરફાર સેવ કરવામાં ભૂલ: " + error.message;
+    msg.className = "message";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function cancelEdit() {
+  editingMemberId = null;
+  document.getElementById("editMemberCard").style.display = "none";
+  document.getElementById("editMemberFields").innerHTML = "";
+  document.getElementById("editMessage").textContent = "";
+}
+
+// સભ્ય Delete કરવા માટે
+async function deleteMember(id) {
+  if(!confirm("શું તમે ખરેખર આ સભ્યની માહિતી Delete કરવા માંગો છો? આ કાર્યવાહી પાછી ફેરવી શકાશે નહીં.")) {
+    return;
+  }
+
+  try {
+    await checkAdmin();
+
+    const {error} = await db.from("Members")
+      .delete()
+      .eq("id",id);
+
+    if(error) throw error;
+
+    alert("સભ્યની માહિતી સફળતાપૂર્વક Delete થઈ ગઈ.");
+    await loadData();
+
+  } catch(error) {
+    alert("Delete કરવામાં ભૂલ: " + error.message);
   }
 }
 
