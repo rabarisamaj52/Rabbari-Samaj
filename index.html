@@ -3,26 +3,27 @@
 <html lang="gu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ – વસ્તી ગણતરી</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body{font-family:Arial,sans-serif;background:#f3f5f8;margin:0;color:#222}
-header{background:#174c37;color:white;padding:18px;text-align:center}
-main{max-width:1000px;margin:20px auto;padding:15px}
-.card{background:white;padding:18px;border-radius:10px;margin-bottom:15px;box-shadow:0 2px 8px #ddd}
-input,button{padding:12px;margin:6px 0;width:100%;box-sizing:border-box;font-size:16px}
-button{background:#176b49;color:white;border:0;border-radius:6px;cursor:pointer}
-button:disabled{opacity:.5}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.stat{background:#e8f3ed;padding:15px;text-align:center;border-radius:8px}
-.stat strong{display:block;font-size:26px;color:#174c37}
-table{width:100%;border-collapse:collapse;background:white}
+body{font-family:Arial,sans-serif;background:#f2f5f3;margin:0;color:#222}
+header{background:#174c37;color:white;text-align:center;padding:18px}
+main{max-width:1000px;margin:20px auto;padding:12px}
+.card{background:white;padding:18px;border-radius:10px;margin-bottom:16px;box-shadow:0 2px 8px #ddd}
+input,button{width:100%;padding:12px;margin:7px 0;box-sizing:border-box;font-size:16px}
+button{background:#176b49;color:white;border:0;border-radius:7px;cursor:pointer}
+button:disabled{opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}
+.stat{background:#e4f1e9;padding:18px;text-align:center;border-radius:9px}
+.stat strong{display:block;font-size:27px;color:#174c37;margin-top:8px}
+table{width:100%;border-collapse:collapse}
 th,td{padding:10px;border:1px solid #ddd;text-align:left}
-th{background:#e8f3ed}
+th{background:#e4f1e9}
 .table-wrap{overflow-x:auto}
+.message{color:#b00020;white-space:pre-wrap}
+.success{color:green}
 #app{display:none}
-#message{color:#b00020}
 </style>
 </head>
 <body>
@@ -33,17 +34,19 @@ th{background:#e8f3ed}
 </header>
 
 <main>
+
 <div class="card" id="login">
 <h2>લોગિન કરો</h2>
 <input id="email" type="email" placeholder="Login ID / Email">
 <input id="password" type="password" placeholder="Password">
-<button onclick="loginUser()">લોગિન</button>
-<p id="message"></p>
+<button id="loginButton" onclick="loginUser()">લોગિન</button>
+<p id="loginMessage" class="message"></p>
 </div>
 
 <div id="app">
+
 <div class="card">
-<h2 id="welcome">વસ્તી ગણતરી ડેશબોર્ડ</h2>
+<h2>વસ્તી ગણતરી ડેશબોર્ડ</h2>
 <p id="role"></p>
 <button onclick="logoutUser()">લોગઆઉટ</button>
 </div>
@@ -52,108 +55,106 @@ th{background:#e8f3ed}
 <div class="stat">કુલ ગામો<strong id="vcount">0</strong></div>
 <div class="stat">કુલ કુટુંબો<strong id="fcount">0</strong></div>
 <div class="stat">કુલ સભ્યો<strong id="mcount">0</strong></div>
-<div class="stat">18 વર્ષથી નાના<strong id="ccount">0</strong></div>
+<div class="stat">18 વર્ષથી નાના બાળકો<strong id="ccount">0</strong></div>
 </div>
 
-<div class="card">
-<h3>ગામોની યાદી</h3>
-<div class="table-wrap"><table>
-<thead><tr><th>ગામનું નામ</th><th>તાલુકો</th><th>જિલ્લો</th></tr></thead>
-<tbody id="villages"></tbody>
-</table></div>
-</div>
-
-<div class="card">
-<h3>કુટુંબોની યાદી</h3> 
-  <div class="card" id="addVillageCard" style="display:none;">
+<div class="card" id="addVillageCard" style="display:none">
 <h3>નવું ગામ ઉમેરો</h3>
 <input id="villageName" placeholder="ગામનું નામ">
 <input id="talukaName" placeholder="તાલુકો">
 <input id="districtName" placeholder="જિલ્લો">
-<button onclick="addVillage()">ગામ સેવ કરો</button>
-<p id="villageMessage"></p>
+<button id="saveVillageButton" type="button" onclick="addVillage()">ગામ સેવ કરો</button>
+<p id="villageMessage" class="message"></p>
 </div>
-<div class="table-wrap"><table>
+
+<div class="card">
+<h3>ગામોની યાદી</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>ગામનું નામ</th><th>તાલુકો</th><th>જિલ્લો</th></tr>
+</thead>
+<tbody id="villages"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>કુટુંબોની યાદી</h3>
+<div class="table-wrap">
+<table>
 <thead><tr><th>કુટુંબનું નામ</th><th>મુખ્ય સભ્ય</th></tr></thead>
 <tbody id="families"></tbody>
-</table></div>
+</table>
+</div>
 </div>
 
 <div class="card">
 <h3>સભ્યોની યાદી</h3>
-<div class="table-wrap"><table>
-<thead><tr><th>નામ</th><th>સ્ત્રી / પુરુષ</th><th>જન્મ તારીખ</th></tr></thead>
+<div class="table-wrap">
+<table>
+<thead><tr><th>સભ્યનું નામ</th><th>સ્ત્રી / પુરુષ</th><th>જન્મ તારીખ</th></tr></thead>
 <tbody id="members"></tbody>
-</table></div>
+</table>
 </div>
+</div>
+
 </div>
 </main>
 
 <script>
 const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co";
-const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const ADMIN_ID = "8d2eb6af-52c9-43f1-8865-98e3c88069ce";
 
-function getValue(row, name) {
-  const key = Object.keys(row).find(k => k.toLowerCase() === name.toLowerCase());
-  return key ? row[key] : "";
-}
-
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   }[c]));
 }
 
-async function loginUser() { 
-  async function addVillage() {
-  const name = document.getElementById("villageName").value.trim();
-  const taluka = document.getElementById("talukaName").value.trim();
-  const district = document.getElementById("districtName").value.trim();
-  const msg = document.getElementById("villageMessage");
-
-  if (!name || !taluka || !district) {
-    msg.textContent = "બધી માહિતી ભરો.";
-    return;
-  }
-
-  const { error } = await db.from("Villages").insert([{
-    Village_Name: name,
-    Taluka: taluka,
-    District: district
-  }]);
-
-  if (error) {
-    msg.textContent = "ભૂલ: " + error.message;
-    return;
-  }
-
-  msg.textContent = "ગામ સફળતાપૂર્વક સેવ થયું.";
-  document.getElementById("villageName").value = "";
-  document.getElementById("talukaName").value = "";
-  document.getElementById("districtName").value = "";
-
-  await showDashboard((await db.auth.getUser()).data.user);
-} await showDashboard((await db.auth.getUser()).data.user);
+function field(row,name) {
+  const key = Object.keys(row).find(
+    k => k.toLowerCase() === name.toLowerCase()
+  );
+  return key ? row[key] : "";
 }
 
 async function loginUser() {
   const email = document.getElementById("email").value.trim();
-  const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  const msg = document.getElementById("message");
-  msg.textContent = "લોગિન થઈ રહ્યું છે...";
+  const msg = document.getElementById("loginMessage");
+  const btn = document.getElementById("loginButton");
 
-  const {data,error} = await db.auth.signInWithPassword({email,password});
-  if(error) {
-    msg.textContent = "લોગિન નિષ્ફળ: " + error.message;
+  if(!email || !password) {
+    msg.textContent = "ID અને Password બંને ભરો.";
     return;
   }
-  msg.textContent = "";
-  await showDashboard(data.user);
+
+  btn.disabled = true;
+  msg.textContent = "લોગિન થઈ રહ્યું છે...";
+
+  try {
+    const {data,error} = await db.auth.signInWithPassword({
+      email,password
+    });
+
+    if(error) throw error;
+
+    msg.textContent = "";
+    await showDashboard(data.user);
+  } catch(error) {
+    msg.textContent = "લોગિન ભૂલ: " + error.message;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function showDashboard(user) {
@@ -161,56 +162,134 @@ async function showDashboard(user) {
   document.getElementById("app").style.display = "block";
 
   const isAdmin = user.id === ADMIN_ID;
-  document.getElementById("addVillageCard").style.display =
-  isAdmin ? "block" : "none";
+
   document.getElementById("role").textContent =
-    isAdmin ? "Admin Login" : "માહિતી જોવાની પરવાનગી";
+    isAdmin ? "Admin – સંપૂર્ણ પરવાનગી" : "માત્ર માહિતી જોવાની પરવાનગી";
 
-  const [v,f,m] = await Promise.all([
-    db.from("Villages").select("*"),
-    db.from("Families").select("*"),
-    db.from("Members").select("*")
-  ]);
+  document.getElementById("addVillageCard").style.display =
+    isAdmin ? "block" : "none";
 
-  const error = v.error || f.error || m.error;
-  if(error) {
-    alert("ડેટા લોડ કરવામાં સમસ્યા: " + error.message);
+  await loadData();
+}
+
+async function loadData() {
+  try {
+    const [v,f,m] = await Promise.all([
+      db.from("Villages").select("*"),
+      db.from("Families").select("*"),
+      db.from("Members").select("*")
+    ]);
+
+    if(v.error) throw v.error;
+    if(f.error) throw f.error;
+    if(m.error) throw m.error;
+
+    const villages = v.data || [];
+    const families = f.data || [];
+    const members = m.data || [];
+
+    document.getElementById("vcount").textContent = villages.length;
+    document.getElementById("fcount").textContent = families.length;
+    document.getElementById("mcount").textContent = members.length;
+
+    const today = new Date();
+
+    const children = members.filter(x => {
+      const dob = field(x,"DOB");
+      if(!dob) return false;
+
+      const birth = new Date(dob);
+      if(isNaN(birth.getTime()) || birth > today) return false;
+
+      let age = today.getFullYear() - birth.getFullYear();
+      const beforeBirthday =
+        today.getMonth() < birth.getMonth() ||
+        (today.getMonth() === birth.getMonth() &&
+         today.getDate() < birth.getDate());
+
+      if(beforeBirthday) age--;
+      return age < 18;
+    });
+
+    document.getElementById("ccount").textContent = children.length;
+
+    document.getElementById("villages").innerHTML =
+      villages.map(x => `
+        <tr>
+          <td>${safe(field(x,"Village_Name"))}</td>
+          <td>${safe(field(x,"Taluka"))}</td>
+          <td>${safe(field(x,"District"))}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="3">હજુ કોઈ ગામ ઉમેર્યું નથી.</td></tr>';
+
+    document.getElementById("families").innerHTML =
+      families.map(x => `
+        <tr>
+          <td>${safe(field(x,"Family_Name"))}</td>
+          <td>${safe(field(x,"Head_Name"))}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="2">હજુ કુટુંબ નથી.</td></tr>';
+
+    document.getElementById("members").innerHTML =
+      members.map(x => `
+        <tr>
+          <td>${safe(field(x,"Member_Name"))}</td>
+          <td>${safe(field(x,"Gender"))}</td>
+          <td>${safe(field(x,"DOB"))}</td>
+        </tr>
+      `).join("") || '<tr><td colspan="3">હજુ સભ્યો નથી.</td></tr>';
+
+  } catch(error) {
+    alert("ડેટા લોડ કરવામાં ભૂલ: " + error.message);
+  }
+}
+
+async function addVillage() {
+  const name = document.getElementById("villageName").value.trim();
+  const taluka = document.getElementById("talukaName").value.trim();
+  const district = document.getElementById("districtName").value.trim();
+  const msg = document.getElementById("villageMessage");
+  const btn = document.getElementById("saveVillageButton");
+
+  if(!name || !taluka || !district) {
+    msg.textContent = "ગામ, તાલુકો અને જિલ્લો ત્રણેય ભરો.";
     return;
   }
 
-  const villages = v.data || [];
-  const families = f.data || [];
-  const members = m.data || [];
+  btn.disabled = true;
+  msg.textContent = "ગામ સેવ થઈ રહ્યું છે...";
 
-  document.getElementById("vcount").textContent = villages.length;
-  document.getElementById("fcount").textContent = families.length;
-  document.getElementById("mcount").textContent = members.length;
+  try {
+    const {data:authData,error:authError} = await db.auth.getUser();
+    if(authError) throw authError;
 
-  const today = new Date();
-  const children = members.filter(x => {
-    const dob = getValue(x,"DOB");
-    if(!dob) return false;
-    const age = (today - new Date(dob)) / 31557600000;
-    return age >= 0 && age < 18;
-  });
-  document.getElementById("ccount").textContent = children.length;
+    if(!authData.user || authData.user.id !== ADMIN_ID) {
+      throw new Error("ફક્ત Admin જ ગામ સેવ કરી શકે છે.");
+    }
 
-  document.getElementById("villages").innerHTML = villages.map(x =>
-    `<tr><td>${safe(getValue(x,"Village_Name"))}</td>
-    <td>${safe(getValue(x,"Taluka"))}</td>
-    <td>${safe(getValue(x,"District"))}</td></tr>`
-  ).join("");
+    const {error} = await db.from("Villages").insert([{
+      Village_Name:name,
+      Taluka:taluka,
+      District:district
+    }]);
 
-  document.getElementById("families").innerHTML = families.map(x =>
-    `<tr><td>${safe(getValue(x,"Family_Name"))}</td>
-    <td>${safe(getValue(x,"Head_Name"))}</td></tr>`
-  ).join("");
+    if(error) throw error;
 
-  document.getElementById("members").innerHTML = members.map(x =>
-    `<tr><td>${safe(getValue(x,"Member_Name"))}</td>
-    <td>${safe(getValue(x,"Gender"))}</td>
-    <td>${safe(getValue(x,"DOB"))}</td></tr>`
-  ).join("");
+    msg.textContent = "ગામ સફળતાપૂર્વક સેવ થયું.";
+    msg.className = "message success";
+
+    document.getElementById("villageName").value = "";
+    document.getElementById("talukaName").value = "";
+    document.getElementById("districtName").value = "";
+
+    await loadData();
+
+  } catch(error) {
+    msg.textContent = "સેવ કરવામાં ભૂલ: " + error.message;
+    msg.className = "message";
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function logoutUser() {
@@ -219,9 +298,18 @@ async function logoutUser() {
 }
 
 (async function checkLogin() {
-  const {data} = await db.auth.getSession();
-  if(data.session) await showDashboard(data.session.user);
+  const {data,error} = await db.auth.getSession();
+
+  if(error) {
+    alert("Login તપાસવામાં ભૂલ: " + error.message);
+    return;
+  }
+
+  if(data.session) {
+    await showDashboard(data.session.user);
+  }
 })();
 </script>
+
 </body>
 </html>
