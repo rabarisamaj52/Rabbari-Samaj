@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ – વસ્તી ગણતરી</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
 body{font-family:Arial,sans-serif;background:#f2f5f3;margin:0;color:#222}
 header{background:#174c37;color:white;text-align:center;padding:18px}
@@ -17,6 +18,7 @@ button:disabled{opacity:.6}
 .remove-btn,.delete-btn{background:#a52828}
 .edit-btn{background:#245c9b}
 .cancel-btn{background:#666}
+.export-btn{background:#245c9b}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}
 .stat{background:#e4f1e9;padding:18px;text-align:center;border-radius:9px}
 .stat strong{display:block;font-size:27px;color:#174c37;margin-top:8px}
@@ -33,7 +35,8 @@ label{display:block;margin-top:8px;font-weight:bold}
 .action-buttons{display:flex;gap:6px;min-width:150px}
 .action-buttons button{margin:2px;padding:9px;font-size:14px}
 .filter-area{display:grid;grid-template-columns:2fr 1fr;gap:10px}
-@media(max-width:600px){.filter-area{grid-template-columns:1fr}}
+.export-area{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:600px){.filter-area,.export-area{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -79,11 +82,8 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <div class="card" id="addFamilyCard" style="display:none">
 <h3>નવું કુટુંબ / સભ્યો ઉમેરો</h3>
-
 <label>ગામ પસંદ કરો</label>
-<select id="familyVillage">
-<option value="">ગામ પસંદ કરો</option>
-</select>
+<select id="familyVillage"><option value="">ગામ પસંદ કરો</option></select>
 
 <label>વડીલ / કુટુંબના પ્રથમ સભ્યનું નામ</label>
 <input id="headName" placeholder="પ્રથમ સભ્યનું પૂરું નામ">
@@ -137,17 +137,18 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <p id="memberResultCount"></p>
 
+<div class="export-area">
+<button class="export-btn" onclick="exportMembersExcel()">સભ્યો Excel ડાઉનલોડ</button>
+<button class="export-btn" onclick="printMembersPDF()">સભ્યો PDF બનાવો</button>
+</div>
+
 <div class="table-wrap">
 <table>
 <thead>
 <tr>
-<th>ક્રમ</th>
-<th>ગામ</th>
-<th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
-<th>સભ્યનું નામ</th>
-<th>સ્ત્રી / પુરુષ</th>
-<th>જન્મ તારીખ</th>
-<th>ઉંમર</th>
+<th>ક્રમ</th><th>ગામ</th><th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
+<th>સભ્યનું નામ</th><th>સ્ત્રી / પુરુષ</th>
+<th>જન્મ તારીખ</th><th>ઉંમર</th>
 <th id="actionHeader" style="display:none">કાર્યવાહી</th>
 </tr>
 </thead>
@@ -159,17 +160,19 @@ label{display:block;margin-top:8px;font-weight:bold}
 <div class="card">
 <h3>18 વર્ષથી નાની ઉંમરના બાળકોની યાદી</h3>
 <p>આ યાદી જન્મ તારીખના આધારે આપમેળે તૈયાર થશે.</p>
+
+<div class="export-area">
+<button class="export-btn" onclick="exportChildrenExcel()">બાળકો Excel ડાઉનલોડ</button>
+<button class="export-btn" onclick="printChildrenPDF()">બાળકો PDF બનાવો</button>
+</div>
+
 <div class="table-wrap">
 <table>
 <thead>
 <tr>
-<th>ક્રમ</th>
-<th>ગામ</th>
-<th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
-<th>બાળકનું નામ</th>
-<th>સ્ત્રી / પુરુષ</th>
-<th>જન્મ તારીખ</th>
-<th>ઉંમર</th>
+<th>ક્રમ</th><th>ગામ</th><th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
+<th>બાળકનું નામ</th><th>સ્ત્રી / પુરુષ</th>
+<th>જન્મ તારીખ</th><th>ઉંમર</th>
 </tr>
 </thead>
 <tbody id="childrenList"></tbody>
@@ -179,17 +182,11 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <div class="card" id="editMemberCard" style="display:none">
 <h3>સભ્યની માહિતીમાં ફેરફાર કરો</h3>
-
 <label>ગામ પસંદ કરો</label>
-<select id="editVillage">
-<option value="">ગામ પસંદ કરો</option>
-</select>
-
+<select id="editVillage"><option value="">ગામ પસંદ કરો</option></select>
 <label>કુટુંબના પ્રથમ સભ્યનું નામ</label>
 <input id="editHeadName" placeholder="પ્રથમ સભ્યનું નામ">
-
 <div id="editMemberFields"></div>
-
 <button id="updateMemberButton" onclick="updateMember()">ફેરફાર સેવ કરો</button>
 <button type="button" class="cancel-btn" onclick="cancelEdit()">રદ કરો</button>
 <p id="editMessage" class="message"></p>
@@ -212,6 +209,7 @@ let memberRowCount = 0;
 let editingMemberId = null;
 let villageCache = [];
 let allMembersCache = [];
+let filteredMembersCache = [];
 let villageNameMap = {};
 
 function safe(value) {
@@ -227,19 +225,12 @@ function field(row,name) {
 
 function getAge(dob) {
   if(!dob) return null;
-
   const birth = new Date(dob + "T00:00:00");
   const today = new Date();
-
   if(isNaN(birth.getTime()) || birth > today) return null;
-
   let age = today.getFullYear() - birth.getFullYear();
-
   if(today.getMonth() < birth.getMonth() ||
-    (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) {
-    age--;
-  }
-
+    (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
   return age;
 }
 
@@ -251,9 +242,7 @@ function formatAge(dob) {
 async function checkAdmin() {
   const {data,error} = await db.auth.getUser();
   if(error) throw error;
-  if(!data.user || data.user.id !== ADMIN_ID) {
-    throw new Error("ફક્ત Admin જ આ કાર્ય કરી શકે છે.");
-  }
+  if(!data.user || data.user.id !== ADMIN_ID) throw new Error("ફક્ત Admin જ આ કાર્ય કરી શકે છે.");
 }
 
 async function loginUser() {
@@ -284,16 +273,13 @@ async function loginUser() {
 
 async function showDashboard(user) {
   isAdmin = user.id === ADMIN_ID;
-
   document.getElementById("login").style.display = "none";
   document.getElementById("app").style.display = "block";
   document.getElementById("role").textContent =
     isAdmin ? "Admin – સંપૂર્ણ પરવાનગી" : "માત્ર માહિતી જોવાની પરવાનગી";
-
   document.getElementById("addVillageCard").style.display = isAdmin ? "block" : "none";
   document.getElementById("addFamilyCard").style.display = isAdmin ? "block" : "none";
   document.getElementById("actionHeader").style.display = isAdmin ? "table-cell" : "none";
-
   await loadData();
 }
 
@@ -322,47 +308,35 @@ async function loadData() {
       const age = getAge(field(x,"DOB"));
       return age !== null && age < 18;
     });
-
     document.getElementById("ccount").textContent = children.length;
 
     document.getElementById("villages").innerHTML = villageCache.map(x => `
-      <tr>
-        <td>${safe(field(x,"Village_Name"))}</td>
-        <td>${safe(field(x,"Taluka"))}</td>
-        <td>${safe(field(x,"District"))}</td>
-      </tr>`).join("") || '<tr><td colspan="3">હજુ કોઈ ગામ ઉમેર્યું નથી.</td></tr>';
+      <tr><td>${safe(field(x,"Village_Name"))}</td>
+      <td>${safe(field(x,"Taluka"))}</td>
+      <td>${safe(field(x,"District"))}</td></tr>`).join("") ||
+      '<tr><td colspan="3">હજુ કોઈ ગામ ઉમેર્યું નથી.</td></tr>';
 
     const familyMap = new Map();
-
     allMembersCache.forEach(x => {
       const villageId = String(field(x,"Village_id"));
       const head = String(field(x,"Family_head") || "").trim();
-
       if(head) {
         const key = villageId + "|" + head.toLowerCase();
         if(!familyMap.has(key)) {
-          familyMap.set(key,{
-            village: villageNameMap[villageId] || "",
-            head: head
-          });
+          familyMap.set(key,{village:villageNameMap[villageId] || "",head});
         }
       }
     });
 
     document.getElementById("fcount").textContent = familyMap.size;
-
     document.getElementById("families").innerHTML =
       Array.from(familyMap.values()).map(x => `
-        <tr>
-          <td>${safe(x.village)}</td>
-          <td>${safe(x.head)}</td>
-        </tr>`).join("") ||
+        <tr><td>${safe(x.village)}</td><td>${safe(x.head)}</td></tr>`).join("") ||
       '<tr><td colspan="2">હજુ કોઈ કુટુંબ નથી.</td></tr>';
 
     fillVillageSelect("familyVillage");
     fillVillageSelect("editVillage");
     fillVillageFilter();
-
     applyMemberFilters();
 
   } catch(error) {
@@ -373,86 +347,58 @@ async function loadData() {
 function fillVillageSelect(elementId) {
   const select = document.getElementById(elementId);
   const previous = select.value;
-
   select.innerHTML = '<option value="">ગામ પસંદ કરો</option>' +
-    villageCache.map(x =>
-      `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`
-    ).join("");
-
-  if(villageCache.some(x => String(field(x,"id")) === previous)) {
-    select.value = previous;
-  }
+    villageCache.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
+  if(villageCache.some(x => String(field(x,"id")) === previous)) select.value = previous;
 }
 
 function fillVillageFilter() {
   const select = document.getElementById("memberVillageFilter");
   const previous = select.value;
-
   select.innerHTML = '<option value="">બધાં ગામ</option>' +
-    villageCache.map(x =>
-      `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`
-    ).join("");
-
-  if(villageCache.some(x => String(field(x,"id")) === previous)) {
-    select.value = previous;
-  }
+    villageCache.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
+  if(villageCache.some(x => String(field(x,"id")) === previous)) select.value = previous;
 }
 
 function applyMemberFilters() {
   const search = document.getElementById("memberSearch").value.trim().toLowerCase();
   const villageId = document.getElementById("memberVillageFilter").value;
 
-  const filtered = allMembersCache.filter(x => {
-    const memberName = String(field(x,"Member_Name") || "").toLowerCase();
-    const headName = String(field(x,"Family_head") || "").toLowerCase();
-    const mobile = String(field(x,"Mobile") || "").toLowerCase();
-    const occupation = String(field(x,"Occupation") || "").toLowerCase();
-    const villageName = String(villageNameMap[String(field(x,"Village_id"))] || "").toLowerCase();
+  filteredMembersCache = allMembersCache.filter(x => {
+    const values = [
+      field(x,"Member_Name"),field(x,"Family_head"),field(x,"Mobile"),
+      field(x,"Occupation"),villageNameMap[String(field(x,"Village_id"))]
+    ].join(" ").toLowerCase();
 
-    const matchesSearch = !search ||
-      memberName.includes(search) ||
-      headName.includes(search) ||
-      mobile.includes(search) ||
-      occupation.includes(search) ||
-      villageName.includes(search);
-
-    const matchesVillage = !villageId ||
-      String(field(x,"Village_id")) === villageId;
-
-    return matchesSearch && matchesVillage;
+    return (!search || values.includes(search)) &&
+      (!villageId || String(field(x,"Village_id")) === villageId);
   });
 
-  renderMembers(filtered);
-  renderChildren(filtered);
+  renderMembers(filteredMembersCache);
+  renderChildren(filteredMembersCache);
 }
 
 function renderMembers(members) {
-  document.getElementById("memberResultCount").textContent =
-    "કુલ " + members.length + " સભ્યો મળ્યા.";
+  document.getElementById("memberResultCount").textContent = "કુલ " + members.length + " સભ્યો મળ્યા.";
 
   document.getElementById("members").innerHTML = members.map((x,index) => {
     const id = Number(field(x,"id"));
     const dob = field(x,"DOB");
+    const actions = isAdmin ? `<td><div class="action-buttons">
+      <button class="edit-btn" onclick="editMember(${id})">Edit</button>
+      <button class="delete-btn" onclick="deleteMember(${id})">Delete</button>
+      </div></td>` : "";
 
-    const actions = isAdmin ? `
-      <td>
-        <div class="action-buttons">
-          <button class="edit-btn" onclick="editMember(${id})">Edit</button>
-          <button class="delete-btn" onclick="deleteMember(${id})">Delete</button>
-        </div>
-      </td>` : "";
-
-    return `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
-        <td>${safe(field(x,"Family_head"))}</td>
-        <td>${safe(field(x,"Member_Name"))}</td>
-        <td>${safe(field(x,"Gender"))}</td>
-        <td>${safe(dob)}</td>
-        <td>${safe(formatAge(dob))}</td>
-        ${actions}
-      </tr>`;
+    return `<tr>
+      <td>${index+1}</td>
+      <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
+      <td>${safe(field(x,"Family_head"))}</td>
+      <td>${safe(field(x,"Member_Name"))}</td>
+      <td>${safe(field(x,"Gender"))}</td>
+      <td>${safe(dob)}</td>
+      <td>${safe(formatAge(dob))}</td>
+      ${actions}
+    </tr>`;
   }).join("") || `<tr><td colspan="${isAdmin ? 8 : 7}">કોઈ સભ્ય મળ્યો નથી.</td></tr>`;
 }
 
@@ -464,18 +410,124 @@ function renderChildren(members) {
 
   document.getElementById("childrenList").innerHTML = children.map((x,index) => {
     const dob = field(x,"DOB");
-
-    return `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
-        <td>${safe(field(x,"Family_head"))}</td>
-        <td>${safe(field(x,"Member_Name"))}</td>
-        <td>${safe(field(x,"Gender"))}</td>
-        <td>${safe(dob)}</td>
-        <td>${safe(formatAge(dob))}</td>
-      </tr>`;
+    return `<tr>
+      <td>${index+1}</td>
+      <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
+      <td>${safe(field(x,"Family_head"))}</td>
+      <td>${safe(field(x,"Member_Name"))}</td>
+      <td>${safe(field(x,"Gender"))}</td>
+      <td>${safe(dob)}</td>
+      <td>${safe(formatAge(dob))}</td>
+    </tr>`;
   }).join("") || '<tr><td colspan="7">18 વર્ષથી નાના બાળકો મળ્યા નથી.</td></tr>';
+}
+
+function getExportRows(members) {
+  return members.map((x,index) => ({
+    "ક્રમ નંબર":index+1,
+    "ગામ":villageNameMap[String(field(x,"Village_id"))] || "",
+    "કુટુંબના પ્રથમ સભ્યનું નામ":field(x,"Family_head"),
+    "સભ્યનું નામ":field(x,"Member_Name"),
+    "સ્ત્રી / પુરુષ":field(x,"Gender"),
+    "જન્મ તારીખ":field(x,"DOB"),
+    "ઉંમર":getAge(field(x,"DOB")) ?? "",
+    "અભ્યાસ":field(x,"Education"),
+    "વ્યવસાય / કામ":field(x,"Occupation"),
+    "સામાજિક / રાજકીય હોદ્દો":field(x,"Social_Position"),
+    "પેટા જાતિ":field(x,"Sub_Caste"),
+    "વિશિષ્ટ સિદ્ધિ":field(x,"Achievement"),
+    "મૂળ ગામ અને તાલુકો":field(x,"Native_Place"),
+    "મોબાઇલ નંબર":field(x,"Mobile"),
+    "આયુષ્માન કાર્ડ":field(x,"Ayushman_Card"),
+    "લોહીનું જૂથ":field(x,"Blood_Group")
+  }));
+}
+
+function downloadExcel(rows,filename,sheetName) {
+  if(typeof XLSX === "undefined") {
+    alert("Excel લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો.");
+    return;
+  }
+  if(!rows.length) {
+    alert("ડાઉનલોડ કરવા માટે કોઈ માહિતી નથી.");
+    return;
+  }
+
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,worksheet,sheetName);
+  XLSX.writeFile(workbook,filename);
+}
+
+function exportMembersExcel() {
+  downloadExcel(getExportRows(filteredMembersCache),"સભ્યોની_યાદી.xlsx","સભ્યો");
+}
+
+function getChildren() {
+  return filteredMembersCache.filter(x => {
+    const age = getAge(field(x,"DOB"));
+    return age !== null && age < 18;
+  });
+}
+
+function exportChildrenExcel() {
+  downloadExcel(getExportRows(getChildren()),"બાળકોની_યાદી.xlsx","બાળકો");
+}
+
+function printTablePDF(rows,title) {
+  if(!rows.length) {
+    alert("PDF બનાવવા માટે કોઈ માહિતી નથી.");
+    return;
+  }
+
+  const columns = Object.keys(rows[0]);
+  const tableHead = columns.map(c => `<th>${safe(c)}</th>`).join("");
+  const tableBody = rows.map(row =>
+    "<tr>" + columns.map(c => `<td>${safe(row[c])}</td>`).join("") + "</tr>"
+  ).join("");
+
+  const printWindow = window.open("","_blank");
+  if(!printWindow) {
+    alert("બ્રાઉઝરમાં Pop-up બંધ છે. આ વેબસાઇટ માટે Pop-up Allow કરો.");
+    return;
+  }
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="gu">
+    <head>
+    <meta charset="UTF-8">
+    <title>${safe(title)}</title>
+    <style>
+      body{font-family:Arial,sans-serif;padding:15px;color:#111}
+      h2{text-align:center}
+      table{width:100%;border-collapse:collapse;font-size:9px}
+      th,td{border:1px solid #555;padding:5px;text-align:left}
+      th{background:#e4f1e9}
+      @page{size:A4 landscape;margin:10mm}
+      @media print{button{display:none}}
+    </style>
+    </head>
+    <body>
+      <h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
+      <h3 style="text-align:center">${safe(title)}</h3>
+      <p>કુલ રેકોર્ડ: ${rows.length}</p>
+      <table><thead><tr>${tableHead}</tr></thead><tbody>${tableBody}</tbody></table>
+      <script>
+        window.onload=function(){window.print()};
+      <\/script>
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+
+function printMembersPDF() {
+  printTablePDF(getExportRows(filteredMembersCache),"સભ્યોની યાદી");
+}
+
+function printChildrenPDF() {
+  printTablePDF(getExportRows(getChildren()),"18 વર્ષથી નાના બાળકોની યાદી");
 }
 
 async function addVillage() {
@@ -495,24 +547,17 @@ async function addVillage() {
 
   try {
     await checkAdmin();
-
     const {error} = await db.from("Villages").insert([{
-      Village_Name:name,
-      Taluka:taluka,
-      District:district
+      Village_Name:name,Taluka:taluka,District:district
     }]);
-
     if(error) throw error;
 
     msg.textContent = "ગામ સફળતાપૂર્વક સેવ થયું.";
     msg.className = "message success";
-
     document.getElementById("villageName").value = "";
     document.getElementById("talukaName").value = "";
     document.getElementById("districtName").value = "";
-
     await loadData();
-
   } catch(error) {
     msg.textContent = "સેવ કરવામાં ભૂલ: " + error.message;
     msg.className = "message";
@@ -522,68 +567,39 @@ async function addVillage() {
 }
 
 function memberFields(index,isHead=false) {
-  return `
-    <div class="member-box">
-      <h4>${isHead ? "પ્રથમ સભ્ય" : "સભ્ય " + index}</h4>
-
-      <label>સભ્યનું નામ</label>
-      <input data-field="Member_Name"
-        ${isHead ? 'id="headMemberName"' : ""}
-        placeholder="સભ્યનું પૂરું નામ">
-
-      <label>સ્ત્રી / પુરુષ</label>
-      <select data-field="Gender">
-        <option value="">પસંદ કરો</option>
-        <option value="પુરુષ">પુરુષ</option>
-        <option value="સ્ત્રી">સ્ત્રી</option>
-      </select>
-
-      <label>જન્મ તારીખ</label>
-      <input data-field="DOB" type="date">
-
-      <label>અભ્યાસ</label>
-      <input data-field="Education" placeholder="અભ્યાસ">
-
-      <label>વ્યવસાય / કામ</label>
-      <input data-field="Occupation" placeholder="વ્યવસાય / કામ">
-
-      <label>સામાજિક / રાજકીય હોદ્દો</label>
-      <input data-field="Social_Position" placeholder="હોદ્દો (હોય તો)">
-
-      <label>પેટા જાતિ</label>
-      <input data-field="Sub_Caste" placeholder="પેટા જાતિ">
-
-      <label>વિશિષ્ટ સિદ્ધિ</label>
-      <input data-field="Achievement" placeholder="વિશિષ્ટ સિદ્ધિ (હોય તો)">
-
-      <label>મૂળ ગામ અને તાલુકો</label>
-      <input data-field="Native_Place" placeholder="મૂળ ગામ અને તાલુકો">
-
-      <label>મોબાઇલ નંબર</label>
-      <input data-field="Mobile" type="tel" inputmode="numeric" placeholder="મોબાઇલ નંબર">
-
-      <label>આયુષ્માન કાર્ડ</label>
-      <select data-field="Ayushman_Card">
-        <option value="">પસંદ કરો</option>
-        <option value="હા">હા</option>
-        <option value="ના">ના</option>
-      </select>
-
-      <label>લોહીનું જૂથ</label>
-      <select data-field="Blood_Group">
-        <option value="">પસંદ કરો</option>
-        <option value="A+">A+</option>
-        <option value="A-">A-</option>
-        <option value="B+">B+</option>
-        <option value="B-">B-</option>
-        <option value="AB+">AB+</option>
-        <option value="AB-">AB-</option>
-        <option value="O+">O+</option>
-        <option value="O-">O-</option>
-      </select>
-
-      ${isHead ? "" : '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">આ સભ્ય દૂર કરો</button>'}
-    </div>`;
+  return `<div class="member-box">
+    <h4>${isHead ? "પ્રથમ સભ્ય" : "સભ્ય " + index}</h4>
+    <label>સભ્યનું નામ</label>
+    <input data-field="Member_Name" ${isHead ? 'id="headMemberName"' : ""} placeholder="સભ્યનું પૂરું નામ">
+    <label>સ્ત્રી / પુરુષ</label>
+    <select data-field="Gender"><option value="">પસંદ કરો</option><option value="પુરુષ">પુરુષ</option><option value="સ્ત્રી">સ્ત્રી</option></select>
+    <label>જન્મ તારીખ</label>
+    <input data-field="DOB" type="date">
+    <label>અભ્યાસ</label>
+    <input data-field="Education" placeholder="અભ્યાસ">
+    <label>વ્યવસાય / કામ</label>
+    <input data-field="Occupation" placeholder="વ્યવસાય / કામ">
+    <label>સામાજિક / રાજકીય હોદ્દો</label>
+    <input data-field="Social_Position" placeholder="હોદ્દો (હોય તો)">
+    <label>પેટા જાતિ</label>
+    <input data-field="Sub_Caste" placeholder="પેટા જાતિ">
+    <label>વિશિષ્ટ સિદ્ધિ</label>
+    <input data-field="Achievement" placeholder="વિશિષ્ટ સિદ્ધિ (હોય તો)">
+    <label>મૂળ ગામ અને તાલુકો</label>
+    <input data-field="Native_Place" placeholder="મૂળ ગામ અને તાલુકો">
+    <label>મોબાઇલ નંબર</label>
+    <input data-field="Mobile" type="tel" inputmode="numeric" placeholder="મોબાઇલ નંબર">
+    <label>આયુષ્માન કાર્ડ</label>
+    <select data-field="Ayushman_Card"><option value="">પસંદ કરો</option><option value="હા">હા</option><option value="ના">ના</option></select>
+    <label>લોહીનું જૂથ</label>
+    <select data-field="Blood_Group">
+      <option value="">પસંદ કરો</option><option value="A+">A+</option><option value="A-">A-</option>
+      <option value="B+">B+</option><option value="B-">B-</option>
+      <option value="AB+">AB+</option><option value="AB-">AB-</option>
+      <option value="O+">O+</option><option value="O-">O-</option>
+    </select>
+    ${isHead ? "" : '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">આ સભ્ય દૂર કરો</button>'}
+  </div>`;
 }
 
 function setupFamilyForm() {
@@ -591,7 +607,6 @@ function setupFamilyForm() {
   document.getElementById("headMemberBox").innerHTML = memberFields(1,true);
   document.getElementById("otherMembers").innerHTML = "";
   document.getElementById("headName").value = "";
-
   document.getElementById("headName").oninput = function() {
     document.getElementById("headMemberName").value = this.value;
   };
@@ -599,10 +614,9 @@ function setupFamilyForm() {
 
 function addMemberRow() {
   memberRowCount++;
-  const container = document.getElementById("otherMembers");
   const wrapper = document.createElement("div");
   wrapper.innerHTML = memberFields(memberRowCount+1,false);
-  container.appendChild(wrapper.firstElementChild);
+  document.getElementById("otherMembers").appendChild(wrapper.firstElementChild);
 }
 
 async function saveMembers() {
@@ -611,28 +625,20 @@ async function saveMembers() {
   const msg = document.getElementById("familyMessage");
   const btn = document.getElementById("saveFamilyButton");
 
-  if(!villageId) {
-    msg.textContent = "પહેલા ગામ પસંદ કરો.";
-    return;
-  }
-
-  if(!headName) {
-    msg.textContent = "પ્રથમ સભ્યનું નામ લખો.";
-    return;
-  }
+  if(!villageId) { msg.textContent = "પહેલા ગામ પસંદ કરો."; return; }
+  if(!headName) { msg.textContent = "પ્રથમ સભ્યનું નામ લખો."; return; }
 
   btn.disabled = true;
   msg.textContent = "બધા સભ્યો સેવ થઈ રહ્યા છે...";
 
   try {
     await checkAdmin();
-
-    const memberBoxes = [
+    const boxes = [
       document.getElementById("headMemberBox").querySelector(".member-box"),
       ...document.getElementById("otherMembers").querySelectorAll(".member-box")
     ];
 
-    const memberData = memberBoxes.map(box => {
+    const memberData = boxes.map(box => {
       const row = {};
       box.querySelectorAll("[data-field]").forEach(input => {
         row[input.dataset.field] = input.value.trim();
@@ -640,14 +646,10 @@ async function saveMembers() {
       return row;
     });
 
-    if(memberData.some(x => !x.Member_Name)) {
-      throw new Error("દરેક સભ્યનું નામ ભરો.");
-    }
+    if(memberData.some(x => !x.Member_Name)) throw new Error("દરેક સભ્યનું નામ ભરો.");
 
     const rows = memberData.map(x => ({
-      ...x,
-      Village_id:Number(villageId),
-      Family_head:headName
+      ...x,Village_id:Number(villageId),Family_head:headName
     }));
 
     const {error} = await db.from("Members").insert(rows);
@@ -655,11 +657,9 @@ async function saveMembers() {
 
     msg.textContent = "બધા સભ્યો સફળતાપૂર્વક સેવ થયા.";
     msg.className = "message success";
-
     setupFamilyForm();
     document.getElementById("familyVillage").value = "";
     await loadData();
-
   } catch(error) {
     msg.textContent = "સભ્યો સેવ કરવામાં ભૂલ: " + error.message;
     msg.className = "message";
@@ -671,33 +671,23 @@ async function saveMembers() {
 async function editMember(id) {
   try {
     await checkAdmin();
-
-    const {data,error} = await db.from("Members")
-      .select("*")
-      .eq("id",id)
-      .single();
-
+    const {data,error} = await db.from("Members").select("*").eq("id",id).single();
     if(error) throw error;
 
     editingMemberId = id;
-
     fillVillageSelect("editVillage");
     document.getElementById("editVillage").value = String(field(data,"Village_id") || "");
     document.getElementById("editHeadName").value = field(data,"Family_head") || "";
-
     document.getElementById("editMemberFields").innerHTML = memberFields(1,true);
 
     const box = document.getElementById("editMemberFields").querySelector(".member-box");
-
     box.querySelectorAll("[data-field]").forEach(input => {
-      const value = field(data,input.dataset.field);
-      input.value = value ?? "";
+      input.value = field(data,input.dataset.field) ?? "";
     });
 
     document.getElementById("editMemberCard").style.display = "block";
     document.getElementById("editMessage").textContent = "";
     document.getElementById("editMemberCard").scrollIntoView({behavior:"smooth"});
-
   } catch(error) {
     alert("સભ્યની માહિતી ખોલવામાં ભૂલ: " + error.message);
   }
@@ -709,48 +699,31 @@ async function updateMember() {
   const villageId = document.getElementById("editVillage").value;
   const headName = document.getElementById("editHeadName").value.trim();
 
-  if(!editingMemberId) {
-    msg.textContent = "સભ્ય પસંદ કરવામાં ભૂલ.";
-    return;
-  }
-
-  if(!villageId || !headName) {
-    msg.textContent = "ગામ અને પ્રથમ સભ્યનું નામ બંને ભરો.";
-    return;
-  }
+  if(!editingMemberId) { msg.textContent = "સભ્ય પસંદ કરવામાં ભૂલ."; return; }
+  if(!villageId || !headName) { msg.textContent = "ગામ અને પ્રથમ સભ્યનું નામ બંને ભરો."; return; }
 
   btn.disabled = true;
   msg.textContent = "ફેરફાર સેવ થઈ રહ્યા છે...";
 
   try {
     await checkAdmin();
-
     const box = document.getElementById("editMemberFields").querySelector(".member-box");
     const row = {};
-
     box.querySelectorAll("[data-field]").forEach(input => {
       row[input.dataset.field] = input.value.trim();
     });
-
-    if(!row.Member_Name) {
-      throw new Error("સભ્યનું નામ ખાલી રાખી શકાતું નથી.");
-    }
+    if(!row.Member_Name) throw new Error("સભ્યનું નામ ખાલી રાખી શકાતું નથી.");
 
     row.Village_id = Number(villageId);
     row.Family_head = headName;
 
-    const {error} = await db.from("Members")
-      .update(row)
-      .eq("id",editingMemberId);
-
+    const {error} = await db.from("Members").update(row).eq("id",editingMemberId);
     if(error) throw error;
 
     msg.textContent = "સભ્યની માહિતી સફળતાપૂર્વક બદલાઈ ગઈ.";
     msg.className = "message success";
-
     cancelEdit();
     await loadData();
-
   } catch(error) {
     msg.textContent = "ફેરફાર સેવ કરવામાં ભૂલ: " + error.message;
     msg.className = "message";
@@ -767,22 +740,14 @@ function cancelEdit() {
 }
 
 async function deleteMember(id) {
-  if(!confirm("શું તમે ખરેખર આ સભ્યની માહિતી Delete કરવા માંગો છો? આ કાર્યવાહી પાછી ફેરવી શકાશે નહીં.")) {
-    return;
-  }
+  if(!confirm("શું તમે ખરેખર આ સભ્યની માહિતી Delete કરવા માંગો છો? આ કાર્યવાહી પાછી ફેરવી શકાશે નહીં.")) return;
 
   try {
     await checkAdmin();
-
-    const {error} = await db.from("Members")
-      .delete()
-      .eq("id",id);
-
+    const {error} = await db.from("Members").delete().eq("id",id);
     if(error) throw error;
-
     alert("સભ્યની માહિતી સફળતાપૂર્વક Delete થઈ ગઈ.");
     await loadData();
-
   } catch(error) {
     alert("Delete કરવામાં ભૂલ: " + error.message);
   }
@@ -797,15 +762,11 @@ setupFamilyForm();
 
 (async function checkLogin() {
   const {data,error} = await db.auth.getSession();
-
   if(error) {
     alert("Login તપાસવામાં ભૂલ: " + error.message);
     return;
   }
-
-  if(data.session) {
-    await showDashboard(data.session.user);
-  }
+  if(data.session) await showDashboard(data.session.user);
 })();
 </script>
 </body>
