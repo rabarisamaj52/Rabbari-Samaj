@@ -5,24 +5,59 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f4f5f7;margin:0;text-align:center}
-header{background:#713c20;color:white;padding:25px 10px}
-h1{font-size:23px}
-main{padding:25px}
-.card{background:white;padding:25px;border-radius:12px;max-width:500px;margin:auto;box-shadow:0 2px 8px #ccc}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f4eee7;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ min-height:100vh;
+}
+.login-box{
+ background:white;
+ width:90%;
+ max-width:400px;
+ padding:30px;
+ border-radius:15px;
+ box-shadow:0 4px 18px #0002;
+ text-align:center;
+}
+h2{color:#713c20;line-height:1.6}
+p{color:#666}
+input{
+ width:100%;
+ padding:13px;
+ margin:10px 0;
+ border:1px solid #ccc;
+ border-radius:7px;
+ font-size:16px;
+}
+button{
+ width:100%;
+ padding:13px;
+ background:#713c20;
+ color:white;
+ border:0;
+ border-radius:7px;
+ font-size:17px;
+ cursor:pointer;
+}
 </style>
 </head>
 <body>
-<header>
-<h1>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h1>
-<p>વસ્તી ગણતરી એપ અને વેબસાઇટ</p>
-</header>
-<main>
-<div class="card">
-<h2>સમાજની વસ્તી ગણતરી</h2>
-<p>આપણી સમાજની ડિજિટલ વસ્તી ગણતરીમાં આપનું સ્વાગત છે.</p>
-<p>ગામ, કુટુંબ અને સભ્યોની માહિતી અહીં વ્યવસ્થિત રાખી શકાશે.</p>
+<div class="login-box">
+<h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
+<p>વસ્તી ગણતરી એપ્લિકેશન</p>
+<h3>લોગિન કરો</h3>
+
+<input type="text" placeholder="લોગિન ID">
+<input type="password" placeholder="પાસવર્ડ">
+
+<button onclick="alert('લોગિન સુવિધા હજી તૈયાર કરવાની બાકી છે.')">
+લોગિન
+</button>
 </div>
-</main>
 </body>
 </html>
