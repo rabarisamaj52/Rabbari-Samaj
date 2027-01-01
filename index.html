@@ -1,1 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f2f5f9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.login-box {
+  background: white;
+  width: 90%;
+  max-width: 380px;
+  padding: 28px;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px #0002;
+  text-align: center;
+  box-sizing: border-box;
+}
+h2 { color: #174b35; font-size: 22px; }
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 10px 0;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 16px;
+}
+button {
+  width: 100%;
+  padding: 13px;
+  background: #176b45;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  font-size: 17px;
+  cursor: pointer;
+}
+#message { color: #c62828; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<div class="login-box">
+  <h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
+  <p>વસ્તી ગણતરી – Login</p>
+
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="ઈમેલ લખો" required>
+    <input id="password" type="password" placeholder="પાસવર્ડ લખો" required>
+    <button id="loginButton" type="submit">લોગિન કરો</button>
+  </form>
+
+  <p id="message"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
 const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
+
+const client = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = document.getElementById("loginButton");
+
+  message.textContent = "લોગિન થઈ રહ્યું છે...";
+  button.disabled = true;
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    const { data, error } = await client.auth.signInWithPassword({
+      email: email,
+      password: password
+    });
+
+    if (error) throw error;
+
+    message.style.color = "green";
+    message.textContent = "લોગિન સફળ થયું!";
+
+    setTimeout(() => {
+      document.body.innerHTML =
+        "<div style='text-align:center;padding:40px;font-family:Arial'>" +
+        "<h2>સ્વાગત છે!</h2>" +
+        "<p>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</p>" +
+        "<p>વસ્તી ગણતરી ડેશબોર્ડ તૈયાર થઈ રહ્યું છે.</p>" +
+        "</div>";
+    }, 800);
+
+  } catch (error) {
+    message.style.color = "red";
+    message.textContent = "લોગિન ભૂલ: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+
+</body>
+</html>
