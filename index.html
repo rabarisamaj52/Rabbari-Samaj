@@ -64,7 +64,15 @@ th{background:#e8f3ed}
 </div>
 
 <div class="card">
-<h3>કુટુંબોની યાદી</h3>
+<h3>કુટુંબોની યાદી</h3> 
+  <div class="card" id="addVillageCard" style="display:none;">
+<h3>નવું ગામ ઉમેરો</h3>
+<input id="villageName" placeholder="ગામનું નામ">
+<input id="talukaName" placeholder="તાલુકો">
+<input id="districtName" placeholder="જિલ્લો">
+<button onclick="addVillage()">ગામ સેવ કરો</button>
+<p id="villageMessage"></p>
+</div>
 <div class="table-wrap"><table>
 <thead><tr><th>કુટુંબનું નામ</th><th>મુખ્ય સભ્ય</th></tr></thead>
 <tbody id="families"></tbody>
@@ -100,7 +108,36 @@ function safe(value) {
   }[c]));
 }
 
-async function loginUser() {
+async function loginUser() { 
+  async function addVillage() {
+  const name = document.getElementById("villageName").value.trim();
+  const taluka = document.getElementById("talukaName").value.trim();
+  const district = document.getElementById("districtName").value.trim();
+  const msg = document.getElementById("villageMessage");
+
+  if (!name || !taluka || !district) {
+    msg.textContent = "બધી માહિતી ભરો.";
+    return;
+  }
+
+  const { error } = await db.from("Villages").insert([{
+    Village_Name: name,
+    Taluka: taluka,
+    District: district
+  }]);
+
+  if (error) {
+    msg.textContent = "ભૂલ: " + error.message;
+    return;
+  }
+
+  msg.textContent = "ગામ સફળતાપૂર્વક સેવ થયું.";
+  document.getElementById("villageName").value = "";
+  document.getElementById("talukaName").value = "";
+  document.getElementById("districtName").value = "";
+
+  await showDashboard((await db.auth.getUser()).data.user);
+}
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const msg = document.getElementById("message");
@@ -120,6 +157,8 @@ async function showDashboard(user) {
   document.getElementById("app").style.display = "block";
 
   const isAdmin = user.id === ADMIN_ID;
+  document.getElementById("addVillageCard").style.display =
+  isAdmin ? "block" : "none";
   document.getElementById("role").textContent =
     isAdmin ? "Admin Login" : "માહિતી જોવાની પરવાનગી";
 
