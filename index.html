@@ -119,6 +119,27 @@ label{display:block;margin-top:8px;font-weight:bold}
 </div>
 </div>
 
+<!-- ગામ પ્રમાણે ડાઉનલોડ -->
+<div class="card">
+<h3>ગામ પ્રમાણે PDF અને Excel ડાઉનલોડ</h3>
+<label>ગામ પસંદ કરો</label>
+<select id="exportVillage">
+<option value="">ગામ પસંદ કરો</option>
+</select>
+
+<h4>સભ્યોની યાદી</h4>
+<div class="export-area">
+<button class="export-btn" onclick="exportVillageMembersExcel()">સભ્યો Excel ડાઉનલોડ</button>
+<button class="export-btn" onclick="exportVillageMembersPDF()">સભ્યો PDF બનાવો</button>
+</div>
+
+<h4>18 વર્ષથી નાના બાળકોની યાદી</h4>
+<div class="export-area">
+<button class="export-btn" onclick="exportVillageChildrenExcel()">બાળકો Excel ડાઉનલોડ</button>
+<button class="export-btn" onclick="exportVillageChildrenPDF()">બાળકો PDF બનાવો</button>
+</div>
+</div>
+
 <div class="card">
 <h3>સભ્યોની યાદી</h3>
 
@@ -358,6 +379,9 @@ function fillVillageFilter() {
   select.innerHTML = '<option value="">બધાં ગામ</option>' +
     villageCache.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
   if(villageCache.some(x => String(field(x,"id")) === previous)) select.value = previous;
+
+  // ગામ પ્રમાણે ડાઉનલોડ માટે ગામોની યાદી
+  fillVillageSelect("exportVillage");
 }
 
 function applyMemberFilters() {
@@ -505,7 +529,6 @@ function printTablePDF(rows,title) {
       th,td{border:1px solid #555;padding:5px;text-align:left}
       th{background:#e4f1e9}
       @page{size:A4 landscape;margin:10mm}
-      @media print{button{display:none}}
     </style>
     </head>
     <body>
@@ -528,6 +551,99 @@ function printMembersPDF() {
 
 function printChildrenPDF() {
   printTablePDF(getExportRows(getChildren()),"18 વર્ષથી નાના બાળકોની યાદી");
+}
+
+/* ગામ પ્રમાણે ડાઉનલોડ */
+
+function getSelectedVillageMembers() {
+  const villageId = document.getElementById("exportVillage").value;
+
+  if (!villageId) {
+    alert("પહેલા ગામ પસંદ કરો.");
+    return null;
+  }
+
+  const members = allMembersCache.filter(x =>
+    String(field(x,"Village_id")) === String(villageId)
+  );
+
+  if (!members.length) {
+    alert("આ ગામમાં કોઈ સભ્યની માહિતી મળી નથી.");
+    return null;
+  }
+
+  return members;
+}
+
+function getSelectedVillageName() {
+  const id = document.getElementById("exportVillage").value;
+  return villageNameMap[String(id)] || "ગામ";
+}
+
+function exportVillageMembersExcel() {
+  const members = getSelectedVillageMembers();
+  if (!members) return;
+
+  const name = getSelectedVillageName();
+  downloadExcel(
+    getExportRows(members),
+    name + "_સભ્યો.xlsx",
+    "સભ્યો"
+  );
+}
+
+function exportVillageMembersPDF() {
+  const members = getSelectedVillageMembers();
+  if (!members) return;
+
+  const name = getSelectedVillageName();
+  printTablePDF(
+    getExportRows(members),
+    name + " ગામના સભ્યોની યાદી"
+  );
+}
+
+function exportVillageChildrenExcel() {
+  const members = getSelectedVillageMembers();
+  if (!members) return;
+
+  const children = members.filter(x => {
+    const age = getAge(field(x,"DOB"));
+    return age !== null && age < 18;
+  });
+
+  if (!children.length) {
+    alert("આ ગામમાં 18 વર્ષથી નાના બાળકો મળ્યા નથી.");
+    return;
+  }
+
+  const name = getSelectedVillageName();
+  downloadExcel(
+    getExportRows(children),
+    name + "_બાળકો.xlsx",
+    "બાળકો"
+  );
+}
+
+function exportVillageChildrenPDF() {
+  const members = getSelectedVillageMembers();
+  if (!members) return;
+
+  const children = members.filter(x => {
+    const age = getAge(field(x,"DOB"));
+    return age !== null && age < 18;
+  });
+
+  if (!children.length) {
+    alert("આ ગામમાં 18 વર્ષથી નાના બાળકો મળ્યા નથી.");
+    return;
+  }
+
+  const name = getSelectedVillageName();
+  printTablePDF(
+    getExportRows(children),
+    name + " ગામનાં બાળકોની યાદી"
+  );
 }
 
 async function addVillage() {
