@@ -5,114 +5,180 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f2f5f9;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-}
-.login-box {
-  background: white;
-  width: 90%;
-  max-width: 380px;
-  padding: 28px;
-  border-radius: 14px;
-  box-shadow: 0 4px 18px #0002;
-  text-align: center;
-  box-sizing: border-box;
-}
-h2 { color: #174b35; font-size: 22px; }
-input {
-  width: 100%;
-  padding: 13px;
-  margin: 10px 0;
-  box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 7px;
-  font-size: 16px;
-}
-button {
-  width: 100%;
-  padding: 13px;
-  background: #176b45;
-  color: white;
-  border: 0;
-  border-radius: 7px;
-  font-size: 17px;
-  cursor: pointer;
-}
-#message { color: #c62828; margin-top: 12px; }
+body{font-family:Arial,sans-serif;background:#f3f5f8;margin:0;color:#222}
+header{background:#174c37;color:white;padding:18px;text-align:center}
+main{max-width:1000px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:10px;margin-bottom:15px;box-shadow:0 2px 8px #ddd}
+input,button{padding:12px;margin:6px 0;width:100%;box-sizing:border-box;font-size:16px}
+button{background:#176b49;color:white;border:0;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#e8f3ed;padding:15px;text-align:center;border-radius:8px}
+.stat strong{display:block;font-size:26px;color:#174c37}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border:1px solid #ddd;text-align:left}
+th{background:#e8f3ed}
+.table-wrap{overflow-x:auto}
+#app{display:none}
+#message{color:#b00020}
 </style>
 </head>
 <body>
 
-<div class="login-box">
-  <h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
-  <p>વસ્તી ગણતરી – Login</p>
+<header>
+<h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
+<h3>વસ્તી ગણતરી</h3>
+</header>
 
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="ઈમેલ લખો" required>
-    <input id="password" type="password" placeholder="પાસવર્ડ લખો" required>
-    <button id="loginButton" type="submit">લોગિન કરો</button>
-  </form>
-
-  <p id="message"></p>
+<main>
+<div class="card" id="login">
+<h2>લોગિન કરો</h2>
+<input id="email" type="email" placeholder="Login ID / Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="loginUser()">લોગિન</button>
+<p id="message"></p>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="app">
+<div class="card">
+<h2 id="welcome">વસ્તી ગણતરી ડેશબોર્ડ</h2>
+<p id="role"></p>
+<button onclick="logoutUser()">લોગઆઉટ</button>
+</div>
+
+<div class="stats">
+<div class="stat">કુલ ગામો<strong id="vcount">0</strong></div>
+<div class="stat">કુલ કુટુંબો<strong id="fcount">0</strong></div>
+<div class="stat">કુલ સભ્યો<strong id="mcount">0</strong></div>
+<div class="stat">18 વર્ષથી નાના<strong id="ccount">0</strong></div>
+</div>
+
+<div class="card">
+<h3>ગામોની યાદી</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>ગામનું નામ</th><th>તાલુકો</th><th>જિલ્લો</th></tr></thead>
+<tbody id="villages"></tbody>
+</table></div>
+</div>
+
+<div class="card">
+<h3>કુટુંબોની યાદી</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>કુટુંબનું નામ</th><th>મુખ્ય સભ્ય</th></tr></thead>
+<tbody id="families"></tbody>
+</table></div>
+</div>
+
+<div class="card">
+<h3>સભ્યોની યાદી</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>નામ</th><th>સ્ત્રી / પુરુષ</th><th>જન્મ તારીખ</th></tr></thead>
+<tbody id="members"></tbody>
+</table></div>
+</div>
+</div>
+</main>
+
 <script>
 const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co";
 const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
 
-const client = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-document.getElementById("loginForm").addEventListener("submit", async function(e) {
-  e.preventDefault();
+const ADMIN_ID = "8d2eb6af-52c9-43f1-8865-98e3c88069ce";
 
-  const message = document.getElementById("message");
-  const button = document.getElementById("loginButton");
+function getValue(row, name) {
+  const key = Object.keys(row).find(k => k.toLowerCase() === name.toLowerCase());
+  return key ? row[key] : "";
+}
 
-  message.textContent = "લોગિન થઈ રહ્યું છે...";
-  button.disabled = true;
+function safe(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
 
+async function loginUser() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
+  const msg = document.getElementById("message");
+  msg.textContent = "લોગિન થઈ રહ્યું છે...";
 
-  try {
-    const { data, error } = await client.auth.signInWithPassword({
-      email: email,
-      password: password
-    });
-
-    if (error) throw error;
-
-    message.style.color = "green";
-    message.textContent = "લોગિન સફળ થયું!";
-
-    setTimeout(() => {
-      document.body.innerHTML =
-        "<div style='text-align:center;padding:40px;font-family:Arial'>" +
-        "<h2>સ્વાગત છે!</h2>" +
-        "<p>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</p>" +
-        "<p>વસ્તી ગણતરી ડેશબોર્ડ તૈયાર થઈ રહ્યું છે.</p>" +
-        "</div>";
-    }, 800);
-
-  } catch (error) {
-    message.style.color = "red";
-    message.textContent = "લોગિન ભૂલ: " + error.message;
-  } finally {
-    button.disabled = false;
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+  if(error) {
+    msg.textContent = "લોગિન નિષ્ફળ: " + error.message;
+    return;
   }
-});
-</script>
+  msg.textContent = "";
+  await showDashboard(data.user);
+}
 
+async function showDashboard(user) {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  const isAdmin = user.id === ADMIN_ID;
+  document.getElementById("role").textContent =
+    isAdmin ? "Admin Login" : "માહિતી જોવાની પરવાનગી";
+
+  const [v,f,m] = await Promise.all([
+    db.from("Villages").select("*"),
+    db.from("Families").select("*"),
+    db.from("Members").select("*")
+  ]);
+
+  const error = v.error || f.error || m.error;
+  if(error) {
+    alert("ડેટા લોડ કરવામાં સમસ્યા: " + error.message);
+    return;
+  }
+
+  const villages = v.data || [];
+  const families = f.data || [];
+  const members = m.data || [];
+
+  document.getElementById("vcount").textContent = villages.length;
+  document.getElementById("fcount").textContent = families.length;
+  document.getElementById("mcount").textContent = members.length;
+
+  const today = new Date();
+  const children = members.filter(x => {
+    const dob = getValue(x,"DOB");
+    if(!dob) return false;
+    const age = (today - new Date(dob)) / 31557600000;
+    return age >= 0 && age < 18;
+  });
+  document.getElementById("ccount").textContent = children.length;
+
+  document.getElementById("villages").innerHTML = villages.map(x =>
+    `<tr><td>${safe(getValue(x,"Village_Name"))}</td>
+    <td>${safe(getValue(x,"Taluka"))}</td>
+    <td>${safe(getValue(x,"District"))}</td></tr>`
+  ).join("");
+
+  document.getElementById("families").innerHTML = families.map(x =>
+    `<tr><td>${safe(getValue(x,"Family_Name"))}</td>
+    <td>${safe(getValue(x,"Head_Name"))}</td></tr>`
+  ).join("");
+
+  document.getElementById("members").innerHTML = members.map(x =>
+    `<tr><td>${safe(getValue(x,"Member_Name"))}</td>
+    <td>${safe(getValue(x,"Gender"))}</td>
+    <td>${safe(getValue(x,"DOB"))}</td></tr>`
+  ).join("");
+}
+
+async function logoutUser() {
+  await db.auth.signOut();
+  location.reload();
+}
+
+(async function checkLogin() {
+  const {data} = await db.auth.getSession();
+  if(data.session) await showDashboard(data.session.user);
+})();
+</script>
 </body>
 </html>
