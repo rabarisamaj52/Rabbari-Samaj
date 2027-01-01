@@ -28,7 +28,6 @@ th{background:#e4f1e9}
 .member-box{border:1px solid #cbd8d0;padding:12px;border-radius:9px;margin:12px 0;background:#f9fbf9}
 .member-box h4{margin:4px 0 10px;color:#174c37}
 label{display:block;margin-top:8px;font-weight:bold}
-small{color:#555}
 </style>
 </head>
 <body>
@@ -98,9 +97,7 @@ small{color:#555}
 <h3>ગામોની યાદી</h3>
 <div class="table-wrap">
 <table>
-<thead>
-<tr><th>ગામનું નામ</th><th>તાલુકો</th><th>જિલ્લો</th></tr>
-</thead>
+<thead><tr><th>ગામનું નામ</th><th>તાલુકો</th><th>જિલ્લો</th></tr></thead>
 <tbody id="villages"></tbody>
 </table>
 </div>
@@ -235,8 +232,8 @@ async function loadData() {
 
     document.getElementById("families").innerHTML = families.map(x => `
       <tr>
-        <td>${safe(field(x,"Family_Name"))}</td>
-        <td>${safe(field(x,"Head_Name"))}</td>
+        <td>${safe(field(x,"Family_name"))}</td>
+        <td>${safe(field(x,"Head_name"))}</td>
       </tr>`).join("") || '<tr><td colspan="2">હજુ કુટુંબ નથી.</td></tr>';
 
     document.getElementById("members").innerHTML = members.map(x => `
@@ -410,9 +407,9 @@ async function saveFamily() {
     const {data:family,error:familyError} = await db
       .from("Families")
       .insert([{
-        Village_Id: Number(villageId),
-        Family_Name: headName,
-        Head_Name: headName
+        Village_id: Number(villageId),
+        Family_name: headName,
+        Head_name: headName
       }])
       .select()
       .single();
@@ -421,7 +418,7 @@ async function saveFamily() {
 
     const rows = memberData.map(x => ({
       ...x,
-      Family_Id: family.id
+      Family_id: family.id
     }));
 
     const {error:memberError} = await db.from("Members").insert(rows);
