@@ -32,6 +32,8 @@ th{background:#e4f1e9}
 label{display:block;margin-top:8px;font-weight:bold}
 .action-buttons{display:flex;gap:6px;min-width:150px}
 .action-buttons button{margin:2px;padding:9px;font-size:14px}
+.filter-area{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+@media(max-width:600px){.filter-area{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -119,19 +121,58 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <div class="card">
 <h3>સભ્યોની યાદી</h3>
+
+<div class="filter-area">
+<div>
+<label>નામ અથવા માહિતી શોધો</label>
+<input id="memberSearch" type="search" placeholder="સભ્યનું નામ, કુટુંબનું નામ, મોબાઇલ..." oninput="applyMemberFilters()">
+</div>
+<div>
+<label>ગામ પ્રમાણે પસંદ કરો</label>
+<select id="memberVillageFilter" onchange="applyMemberFilters()">
+<option value="">બધાં ગામ</option>
+</select>
+</div>
+</div>
+
+<p id="memberResultCount"></p>
+
 <div class="table-wrap">
 <table>
 <thead>
 <tr>
+<th>ક્રમ</th>
 <th>ગામ</th>
 <th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
 <th>સભ્યનું નામ</th>
 <th>સ્ત્રી / પુરુષ</th>
 <th>જન્મ તારીખ</th>
+<th>ઉંમર</th>
 <th id="actionHeader" style="display:none">કાર્યવાહી</th>
 </tr>
 </thead>
 <tbody id="members"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>18 વર્ષથી નાની ઉંમરના બાળકોની યાદી</h3>
+<p>આ યાદી જન્મ તારીખના આધારે આપમેળે તૈયાર થશે.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ક્રમ</th>
+<th>ગામ</th>
+<th>કુટુંબના પ્રથમ સભ્યનું નામ</th>
+<th>બાળકનું નામ</th>
+<th>સ્ત્રી / પુરુષ</th>
+<th>જન્મ તારીખ</th>
+<th>ઉંમર</th>
+</tr>
+</thead>
+<tbody id="childrenList"></tbody>
 </table>
 </div>
 </div>
@@ -170,6 +211,8 @@ let isAdmin = false;
 let memberRowCount = 0;
 let editingMemberId = null;
 let villageCache = [];
+let allMembersCache = [];
+let villageNameMap = {};
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -180,6 +223,29 @@ function safe(value) {
 function field(row,name) {
   const key = Object.keys(row).find(k => k.toLowerCase() === name.toLowerCase());
   return key ? row[key] : "";
+}
+
+function getAge(dob) {
+  if(!dob) return null;
+
+  const birth = new Date(dob + "T00:00:00");
+  const today = new Date();
+
+  if(isNaN(birth.getTime()) || birth > today) return null;
+
+  let age = today.getFullYear() - birth.getFullYear();
+
+  if(today.getMonth() < birth.getMonth() ||
+    (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) {
+    age--;
+  }
+
+  return age;
+}
+
+function formatAge(dob) {
+  const age = getAge(dob);
+  return age === null ? "—" : age + " વર્ષ";
 }
 
 async function checkAdmin() {
@@ -241,35 +307,25 @@ async function loadData() {
     if(v.error) throw v.error;
     if(m.error) throw m.error;
 
-    const villages = v.data || [];
-    const members = m.data || [];
-    villageCache = villages;
+    villageCache = v.data || [];
+    allMembersCache = m.data || [];
 
-    document.getElementById("vcount").textContent = villages.length;
-    document.getElementById("mcount").textContent = members.length;
+    villageNameMap = {};
+    villageCache.forEach(v => {
+      villageNameMap[String(field(v,"id"))] = field(v,"Village_Name");
+    });
 
-    const today = new Date();
-    const children = members.filter(x => {
-      const dob = field(x,"DOB");
-      if(!dob) return false;
-      const birth = new Date(dob);
-      if(isNaN(birth.getTime()) || birth > today) return false;
+    document.getElementById("vcount").textContent = villageCache.length;
+    document.getElementById("mcount").textContent = allMembersCache.length;
 
-      let age = today.getFullYear() - birth.getFullYear();
-      if(today.getMonth() < birth.getMonth() ||
-        (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
-
-      return age < 18;
+    const children = allMembersCache.filter(x => {
+      const age = getAge(field(x,"DOB"));
+      return age !== null && age < 18;
     });
 
     document.getElementById("ccount").textContent = children.length;
 
-    const villageMap = {};
-    villages.forEach(v => {
-      villageMap[String(field(v,"id"))] = field(v,"Village_Name");
-    });
-
-    document.getElementById("villages").innerHTML = villages.map(x => `
+    document.getElementById("villages").innerHTML = villageCache.map(x => `
       <tr>
         <td>${safe(field(x,"Village_Name"))}</td>
         <td>${safe(field(x,"Taluka"))}</td>
@@ -278,7 +334,7 @@ async function loadData() {
 
     const familyMap = new Map();
 
-    members.forEach(x => {
+    allMembersCache.forEach(x => {
       const villageId = String(field(x,"Village_id"));
       const head = String(field(x,"Family_head") || "").trim();
 
@@ -286,7 +342,7 @@ async function loadData() {
         const key = villageId + "|" + head.toLowerCase();
         if(!familyMap.has(key)) {
           familyMap.set(key,{
-            village: villageMap[villageId] || "",
+            village: villageNameMap[villageId] || "",
             head: head
           });
         }
@@ -303,29 +359,11 @@ async function loadData() {
         </tr>`).join("") ||
       '<tr><td colspan="2">હજુ કોઈ કુટુંબ નથી.</td></tr>';
 
-    document.getElementById("members").innerHTML = members.map(x => {
-      const id = Number(field(x,"id"));
-      const actions = isAdmin ? `
-        <td>
-          <div class="action-buttons">
-            <button class="edit-btn" onclick="editMember(${id})">Edit</button>
-            <button class="delete-btn" onclick="deleteMember(${id})">Delete</button>
-          </div>
-        </td>` : "";
-
-      return `
-      <tr>
-        <td>${safe(villageMap[String(field(x,"Village_id"))] || "")}</td>
-        <td>${safe(field(x,"Family_head"))}</td>
-        <td>${safe(field(x,"Member_Name"))}</td>
-        <td>${safe(field(x,"Gender"))}</td>
-        <td>${safe(field(x,"DOB"))}</td>
-        ${actions}
-      </tr>`;
-    }).join("") || `<tr><td colspan="${isAdmin ? 6 : 5}">હજુ સભ્યો નથી.</td></tr>`;
-
     fillVillageSelect("familyVillage");
     fillVillageSelect("editVillage");
+    fillVillageFilter();
+
+    applyMemberFilters();
 
   } catch(error) {
     alert("ડેટા લોડ કરવામાં ભૂલ: " + error.message);
@@ -344,6 +382,100 @@ function fillVillageSelect(elementId) {
   if(villageCache.some(x => String(field(x,"id")) === previous)) {
     select.value = previous;
   }
+}
+
+function fillVillageFilter() {
+  const select = document.getElementById("memberVillageFilter");
+  const previous = select.value;
+
+  select.innerHTML = '<option value="">બધાં ગામ</option>' +
+    villageCache.map(x =>
+      `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`
+    ).join("");
+
+  if(villageCache.some(x => String(field(x,"id")) === previous)) {
+    select.value = previous;
+  }
+}
+
+function applyMemberFilters() {
+  const search = document.getElementById("memberSearch").value.trim().toLowerCase();
+  const villageId = document.getElementById("memberVillageFilter").value;
+
+  const filtered = allMembersCache.filter(x => {
+    const memberName = String(field(x,"Member_Name") || "").toLowerCase();
+    const headName = String(field(x,"Family_head") || "").toLowerCase();
+    const mobile = String(field(x,"Mobile") || "").toLowerCase();
+    const occupation = String(field(x,"Occupation") || "").toLowerCase();
+    const villageName = String(villageNameMap[String(field(x,"Village_id"))] || "").toLowerCase();
+
+    const matchesSearch = !search ||
+      memberName.includes(search) ||
+      headName.includes(search) ||
+      mobile.includes(search) ||
+      occupation.includes(search) ||
+      villageName.includes(search);
+
+    const matchesVillage = !villageId ||
+      String(field(x,"Village_id")) === villageId;
+
+    return matchesSearch && matchesVillage;
+  });
+
+  renderMembers(filtered);
+  renderChildren(filtered);
+}
+
+function renderMembers(members) {
+  document.getElementById("memberResultCount").textContent =
+    "કુલ " + members.length + " સભ્યો મળ્યા.";
+
+  document.getElementById("members").innerHTML = members.map((x,index) => {
+    const id = Number(field(x,"id"));
+    const dob = field(x,"DOB");
+
+    const actions = isAdmin ? `
+      <td>
+        <div class="action-buttons">
+          <button class="edit-btn" onclick="editMember(${id})">Edit</button>
+          <button class="delete-btn" onclick="deleteMember(${id})">Delete</button>
+        </div>
+      </td>` : "";
+
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
+        <td>${safe(field(x,"Family_head"))}</td>
+        <td>${safe(field(x,"Member_Name"))}</td>
+        <td>${safe(field(x,"Gender"))}</td>
+        <td>${safe(dob)}</td>
+        <td>${safe(formatAge(dob))}</td>
+        ${actions}
+      </tr>`;
+  }).join("") || `<tr><td colspan="${isAdmin ? 8 : 7}">કોઈ સભ્ય મળ્યો નથી.</td></tr>`;
+}
+
+function renderChildren(members) {
+  const children = members.filter(x => {
+    const age = getAge(field(x,"DOB"));
+    return age !== null && age < 18;
+  });
+
+  document.getElementById("childrenList").innerHTML = children.map((x,index) => {
+    const dob = field(x,"DOB");
+
+    return `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${safe(villageNameMap[String(field(x,"Village_id"))] || "")}</td>
+        <td>${safe(field(x,"Family_head"))}</td>
+        <td>${safe(field(x,"Member_Name"))}</td>
+        <td>${safe(field(x,"Gender"))}</td>
+        <td>${safe(dob)}</td>
+        <td>${safe(formatAge(dob))}</td>
+      </tr>`;
+  }).join("") || '<tr><td colspan="7">18 વર્ષથી નાના બાળકો મળ્યા નથી.</td></tr>';
 }
 
 async function addVillage() {
@@ -536,7 +668,6 @@ async function saveMembers() {
   }
 }
 
-// સભ્યની માહિતી Edit કરવા માટે
 async function editMember(id) {
   try {
     await checkAdmin();
@@ -572,7 +703,6 @@ async function editMember(id) {
   }
 }
 
-// Edit કરેલી માહિતી સેવ કરવા માટે
 async function updateMember() {
   const msg = document.getElementById("editMessage");
   const btn = document.getElementById("updateMemberButton");
@@ -636,7 +766,6 @@ function cancelEdit() {
   document.getElementById("editMessage").textContent = "";
 }
 
-// સભ્ય Delete કરવા માટે
 async function deleteMember(id) {
   if(!confirm("શું તમે ખરેખર આ સભ્યની માહિતી Delete કરવા માંગો છો? આ કાર્યવાહી પાછી ફેરવી શકાશે નહીં.")) {
     return;
