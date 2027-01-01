@@ -7,6 +7,7 @@
 <title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ – વસ્તી ગણતરી</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
 <style>
 body{font-family:Arial,sans-serif;background:#f2f5f3;margin:0;color:#222}
 header{background:#174c37;color:white;text-align:center;padding:18px}
@@ -30,6 +31,7 @@ th{background:#e4f1e9}
 .message{color:#b00020;white-space:pre-wrap}
 .success{color:green}
 #app{display:none}
+#login,#signup{display:none}
 .member-box{border:1px solid #cbd8d0;padding:12px;border-radius:9px;margin:12px 0;background:#f9fbf9}
 .member-box h4{margin:4px 0 10px;color:#174c37}
 label{display:block;margin-top:8px;font-weight:bold}
@@ -38,12 +40,42 @@ label{display:block;margin-top:8px;font-weight:bold}
 .filter-area{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .export-area{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .auth-note{background:#eaf3ed;padding:12px;border-radius:8px;font-size:14px}
+
+/* HOME PAGE */
+#homePage{
+min-height:55vh;
+display:flex;
+align-items:center;
+justify-content:center;
+text-align:center;
+}
+.home-card{
+background:white;
+padding:30px 20px;
+border-radius:15px;
+box-shadow:0 2px 10px #ccc;
+width:100%;
+max-width:500px;
+}
+.home-card img{
+width:150px;
+height:150px;
+object-fit:contain;
+border-radius:50%;
+margin-bottom:15px;
+}
+.home-card h2{color:#174c37}
+.home-card p{font-size:17px;line-height:1.6}
+.home-card button{margin-top:12px}
+
 @media(max-width:600px){
 .filter-area,.export-area{grid-template-columns:1fr}
 header img{width:85px;height:85px}
+.home-card{padding:22px 15px}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -54,6 +86,19 @@ header img{width:85px;height:85px}
 
 <main>
 
+<!-- HOME PAGE -->
+<div id="homePage">
+<div class="home-card">
+<img src="logo.png.jfif" alt="સમાજનો Logo">
+<h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
+<h3>વસ્તી ગણતરી એપ્લિકેશન</h3>
+<p>સમાજની વસ્તી અને સભ્યોની માહિતી માટેનું ડિજિટલ પ્લેટફોર્મ</p>
+<button onclick="openLogin()">લોગિન કરો</button>
+<button class="secondary-btn" onclick="openSignup()">નવું Account બનાવો</button>
+</div>
+</div>
+
+<!-- LOGIN -->
 <div class="card" id="login">
 <h2>લોગિન કરો</h2>
 <input id="email" type="email" placeholder="Email ID">
@@ -63,9 +108,11 @@ header img{width:85px;height:85px}
 <hr>
 <h3>નવું Account બનાવવું છે?</h3>
 <button class="secondary-btn" onclick="showSignup()">નવું Account બનાવો</button>
+<button class="cancel-btn" onclick="backHome()">Home Page પર જાઓ</button>
 </div>
 
-<div class="card" id="signup" style="display:none">
+<!-- SIGNUP -->
+<div class="card" id="signup">
 <h2>નવું Account બનાવો</h2>
 <p class="auth-note">તમારી Email પર Verification Link મોકલવામાં આવશે. Link પર ક્લિક કર્યા પછી Login કરી શકશો.</p>
 <label>તમારું Email</label>
@@ -77,8 +124,10 @@ header img{width:85px;height:85px}
 <button id="signupButton" onclick="signupUser()">Account બનાવો</button>
 <p id="signupMessage" class="message"></p>
 <button class="cancel-btn" onclick="showLogin()">પાછા Login પર જાઓ</button>
+<button class="cancel-btn" onclick="backHome()">Home Page પર જાઓ</button>
 </div>
 
+<!-- DASHBOARD -->
 <div id="app">
 
 <div class="card">
@@ -238,11 +287,31 @@ let allMembersCache = [];
 let filteredMembersCache = [];
 let villageNameMap = {};
 
+function openLogin(){
+document.getElementById("homePage").style.display="none";
+document.getElementById("signup").style.display="none";
+document.getElementById("login").style.display="block";
+}
+
+function openSignup(){
+document.getElementById("homePage").style.display="none";
+document.getElementById("login").style.display="none";
+document.getElementById("signup").style.display="block";
+}
+
+function backHome(){
+document.getElementById("login").style.display="none";
+document.getElementById("signup").style.display="none";
+document.getElementById("homePage").style.display="flex";
+}
+
 function showSignup() {
+document.getElementById("homePage").style.display="none";
 document.getElementById("login").style.display = "none";
 document.getElementById("signup").style.display = "block";
 document.getElementById("signupMessage").textContent = "";
 }
+
 function showLogin() {
 document.getElementById("signup").style.display = "none";
 document.getElementById("login").style.display = "block";
@@ -276,10 +345,12 @@ finally{btn.disabled=false;}
 function safe(value) {
 return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 function field(row,name) {
 const key=Object.keys(row).find(k=>k.toLowerCase()===name.toLowerCase());
 return key?row[key]:"";
 }
+
 function getAge(dob) {
 if(!dob)return null;
 const birth=new Date(dob+"T00:00:00"),today=new Date();
@@ -288,6 +359,7 @@ let age=today.getFullYear()-birth.getFullYear();
 if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
 return age;
 }
+
 function formatAge(dob){const age=getAge(dob);return age===null?"—":age+" વર્ષ";}
 
 async function checkAdmin() {
@@ -313,6 +385,7 @@ finally{btn.disabled=false;}
 
 async function showDashboard(user) {
 isAdmin=user.id===ADMIN_ID;
+document.getElementById("homePage").style.display="none";
 document.getElementById("login").style.display="none";
 document.getElementById("signup").style.display="none";
 document.getElementById("app").style.display="block";
@@ -356,12 +429,14 @@ const select=document.getElementById(elementId),previous=select.value;
 select.innerHTML='<option value="">ગામ પસંદ કરો</option>'+villageCache.map(x=>`<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
 if(villageCache.some(x=>String(field(x,"id"))===previous))select.value=previous;
 }
+
 function fillVillageFilter() {
 const select=document.getElementById("memberVillageFilter"),previous=select.value;
 select.innerHTML='<option value="">બધાં ગામ</option>'+villageCache.map(x=>`<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
 if(villageCache.some(x=>String(field(x,"id"))===previous))select.value=previous;
 fillVillageSelect("exportVillage");
 }
+
 function applyMemberFilters() {
 const search=document.getElementById("memberSearch").value.trim().toLowerCase();
 const villageId=document.getElementById("memberVillageFilter").value;
@@ -371,6 +446,7 @@ return(!search||values.includes(search))&&(!villageId||String(field(x,"Village_i
 });
 renderMembers(filteredMembersCache);renderChildren(filteredMembersCache);
 }
+
 function renderMembers(members) {
 document.getElementById("memberResultCount").textContent="કુલ "+members.length+" સભ્યો મળ્યા.";
 document.getElementById("members").innerHTML=members.map((x,index)=>{
@@ -379,6 +455,7 @@ const actions=isAdmin?`<td><div class="action-buttons"><button class="edit-btn" 
 return `<tr><td>${index+1}</td><td>${safe(villageNameMap[String(field(x,"Village_id"))]||"")}</td><td>${safe(field(x,"Family_head"))}</td><td>${safe(field(x,"Member_Name"))}</td><td>${safe(field(x,"Gender"))}</td><td>${safe(dob)}</td><td>${safe(formatAge(dob))}</td>${actions}</tr>`;
 }).join("")||`<tr><td colspan="${isAdmin?8:7}">કોઈ સભ્ય મળ્યો નથી.</td></tr>`;
 }
+
 function renderChildren(members) {
 const children=members.filter(x=>{const age=getAge(field(x,"DOB"));return age!==null&&age<18;});
 document.getElementById("childrenList").innerHTML=children.map((x,index)=>{
@@ -398,6 +475,7 @@ return members.map((x,index)=>({
 "મોબાઇલ નંબર":field(x,"Mobile"),"આયુષ્માન કાર્ડ":field(x,"Ayushman_Card"),"લોહીનું જૂથ":field(x,"Blood_Group")
 }));
 }
+
 function downloadExcel(rows,filename,sheetName) {
 if(typeof XLSX==="undefined"){alert("Excel લાઇબ્રેરી લોડ થઈ નથી. ઇન્ટરનેટ તપાસો.");return;}
 if(!rows.length){alert("ડાઉનલોડ કરવા માટે કોઈ માહિતી નથી.");return;}
@@ -405,6 +483,7 @@ const worksheet=XLSX.utils.json_to_sheet(rows),workbook=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(workbook,worksheet,sheetName);
 XLSX.writeFile(workbook,filename);
 }
+
 function exportMembersExcel(){downloadExcel(getExportRows(filteredMembersCache),"સભ્યોની_યાદી.xlsx","સભ્યો");}
 function getChildren(){return filteredMembersCache.filter(x=>{const age=getAge(field(x,"DOB"));return age!==null&&age<18;});}
 function exportChildrenExcel(){downloadExcel(getExportRows(getChildren()),"બાળકોની_યાદી.xlsx","બાળકો");}
@@ -418,6 +497,7 @@ if(!printWindow){alert("બ્રાઉઝરમાં Pop-up બંધ છે. 
 printWindow.document.write(`<!DOCTYPE html><html lang="gu"><head><meta charset="UTF-8"><title>${safe(title)}</title><style>body{font-family:Arial,sans-serif;padding:15px;color:#111}h2{text-align:center}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #555;padding:5px;text-align:left}th{background:#e4f1e9}@page{size:A4 landscape;margin:10mm}</style></head><body><h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2><h3 style="text-align:center">${safe(title)}</h3><p>કુલ રેકોર્ડ: ${rows.length}</p><table><thead><tr>${tableHead}</tr></thead><tbody>${tableBody}</tbody></table><script>window.onload=function(){window.print()};<\/script></body></html>`);
 printWindow.document.close();
 }
+
 function printMembersPDF(){printTablePDF(getExportRows(filteredMembersCache),"સભ્યોની યાદી");}
 function printChildrenPDF(){printTablePDF(getExportRows(getChildren()),"18 વર્ષથી નાના બાળકોની યાદી");}
 
@@ -428,15 +508,18 @@ const members=allMembersCache.filter(x=>String(field(x,"Village_id"))===String(v
 if(!members.length){alert("આ ગામમાં કોઈ સભ્યની માહિતી મળી નથી.");return null;}
 return members;
 }
+
 function getSelectedVillageName(){const id=document.getElementById("exportVillage").value;return villageNameMap[String(id)]||"ગામ";}
 function exportVillageMembersExcel(){const members=getSelectedVillageMembers();if(!members)return;downloadExcel(getExportRows(members),getSelectedVillageName()+"_સભ્યો.xlsx","સભ્યો");}
 function exportVillageMembersPDF(){const members=getSelectedVillageMembers();if(!members)return;printTablePDF(getExportRows(members),getSelectedVillageName()+" ગામના સભ્યોની યાદી");}
+
 function exportVillageChildrenExcel(){
 const members=getSelectedVillageMembers();if(!members)return;
 const children=members.filter(x=>{const age=getAge(field(x,"DOB"));return age!==null&&age<18;});
 if(!children.length){alert("આ ગામમાં 18 વર્ષથી નાના બાળકો મળ્યા નથી.");return;}
 downloadExcel(getExportRows(children),getSelectedVillageName()+"_બાળકો.xlsx","બાળકો");
 }
+
 function exportVillageChildrenPDF(){
 const members=getSelectedVillageMembers();if(!members)return;
 const children=members.filter(x=>{const age=getAge(field(x,"DOB"));return age!==null&&age<18;});
@@ -477,6 +560,7 @@ return `<div class="member-box"><h4>${isHead?"પ્રથમ સભ્ય":"સ
 ${isHead?"":'<button type="button" class="remove-btn" onclick="this.parentElement.remove()">આ સભ્ય દૂર કરો</button>'}
 </div>`;
 }
+
 function setupFamilyForm() {
 memberRowCount=0;
 document.getElementById("headMemberBox").innerHTML=memberFields(1,true);
@@ -484,12 +568,14 @@ document.getElementById("otherMembers").innerHTML="";
 document.getElementById("headName").value="";
 document.getElementById("headName").oninput=function(){document.getElementById("headMemberName").value=this.value;};
 }
+
 function addMemberRow() {
 memberRowCount++;
 const wrapper=document.createElement("div");
 wrapper.innerHTML=memberFields(memberRowCount+1,false);
 document.getElementById("otherMembers").appendChild(wrapper.firstElementChild);
 }
+
 async function saveMembers() {
 const villageId=document.getElementById("familyVillage").value,headName=document.getElementById("headName").value.trim();
 const msg=document.getElementById("familyMessage"),btn=document.getElementById("saveFamilyButton");
@@ -531,6 +617,7 @@ document.getElementById("editMessage").textContent="";
 document.getElementById("editMemberCard").scrollIntoView({behavior:"smooth"});
 }catch(error){alert("સભ્યની માહિતી ખોલવામાં ભૂલ: "+error.message);}
 }
+
 async function updateMember() {
 const msg=document.getElementById("editMessage"),btn=document.getElementById("updateMemberButton");
 const villageId=document.getElementById("editVillage").value,headName=document.getElementById("editHeadName").value.trim();
@@ -550,12 +637,14 @@ cancelEdit();await loadData();
 }catch(error){msg.textContent="ફેરફાર સેવ કરવામાં ભૂલ: "+error.message;msg.className="message";}
 finally{btn.disabled=false;}
 }
+
 function cancelEdit() {
 editingMemberId=null;
 document.getElementById("editMemberCard").style.display="none";
 document.getElementById("editMemberFields").innerHTML="";
 document.getElementById("editMessage").textContent="";
 }
+
 async function deleteMember(id) {
 if(!confirm("શું તમે ખરેખર આ સભ્યની માહિતી Delete કરવા માંગો છો? આ કાર્યવાહી પાછી ફેરવી શકાશે નહીં."))return;
 try{
@@ -566,14 +655,22 @@ alert("સભ્યની માહિતી સફળતાપૂર્વક D
 await loadData();
 }catch(error){alert("Delete કરવામાં ભૂલ: "+error.message);}
 }
-async function logoutUser(){await db.auth.signOut();location.reload();}
+
+async function logoutUser(){
+await db.auth.signOut();
+location.reload();
+}
 
 setupFamilyForm();
+
 (async function checkLogin(){
 const {data,error}=await db.auth.getSession();
 if(error){alert("Login તપાસવામાં ભૂલ: "+error.message);return;}
-if(data.session)await showDashboard(data.session.user);
+if(data.session){
+await showDashboard(data.session.user);
+}
 })();
 </script>
+
 </body>
 </html>
