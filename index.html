@@ -19,6 +19,7 @@ button:disabled{opacity:.6}
 .edit-btn{background:#245c9b}
 .cancel-btn{background:#666}
 .export-btn{background:#245c9b}
+.secondary-btn{background:#245c9b}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:15px 0}
 .stat{background:#e4f1e9;padding:18px;text-align:center;border-radius:9px}
 .stat strong{display:block;font-size:27px;color:#174c37;margin-top:8px}
@@ -36,6 +37,7 @@ label{display:block;margin-top:8px;font-weight:bold}
 .action-buttons button{margin:2px;padding:9px;font-size:14px}
 .filter-area{display:grid;grid-template-columns:2fr 1fr;gap:10px}
 .export-area{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.auth-note{background:#eaf3ed;padding:12px;border-radius:8px;font-size:14px}
 @media(max-width:600px){.filter-area,.export-area{grid-template-columns:1fr}}
 </style>
 </head>
@@ -48,12 +50,36 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <main>
 
+<!-- LOGIN -->
 <div class="card" id="login">
 <h2>લોગિન કરો</h2>
-<input id="email" type="email" placeholder="Login ID / Email">
+<input id="email" type="email" placeholder="Email ID">
 <input id="password" type="password" placeholder="Password">
 <button id="loginButton" onclick="loginUser()">લોગિન</button>
 <p id="loginMessage" class="message"></p>
+
+<hr>
+<h3>નવું Account બનાવવું છે?</h3>
+<button class="secondary-btn" onclick="showSignup()">નવું Account બનાવો</button>
+</div>
+
+<!-- SIGNUP -->
+<div class="card" id="signup" style="display:none">
+<h2>નવું Account બનાવો</h2>
+<p class="auth-note">તમારી Email પર Verification Link મોકલવામાં આવશે. Link પર ક્લિક કર્યા પછી તમે Login કરી શકશો.</p>
+
+<label>તમારું Email</label>
+<input id="signupEmail" type="email" placeholder="તમારું Email લખો">
+
+<label>Password</label>
+<input id="signupPassword" type="password" placeholder="ઓછામાં ઓછા 6 અક્ષર">
+
+<label>Confirm Password</label>
+<input id="signupConfirmPassword" type="password" placeholder="ફરીથી Password લખો">
+
+<button id="signupButton" onclick="signupUser()">Account બનાવો</button>
+<p id="signupMessage" class="message"></p>
+<button class="cancel-btn" onclick="showLogin()">પાછા Login પર જાઓ</button>
 </div>
 
 <div id="app">
@@ -119,13 +145,10 @@ label{display:block;margin-top:8px;font-weight:bold}
 </div>
 </div>
 
-<!-- ગામ પ્રમાણે ડાઉનલોડ -->
 <div class="card">
 <h3>ગામ પ્રમાણે PDF અને Excel ડાઉનલોડ</h3>
 <label>ગામ પસંદ કરો</label>
-<select id="exportVillage">
-<option value="">ગામ પસંદ કરો</option>
-</select>
+<select id="exportVillage"><option value="">ગામ પસંદ કરો</option></select>
 
 <h4>સભ્યોની યાદી</h4>
 <div class="export-area">
@@ -142,7 +165,6 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <div class="card">
 <h3>સભ્યોની યાદી</h3>
-
 <div class="filter-area">
 <div>
 <label>નામ અથવા માહિતી શોધો</label>
@@ -218,8 +240,6 @@ label{display:block;margin-top:8px;font-weight:bold}
 
 <script>
 const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co";
-
-// તમારી હાલની Publishable Key અહીં પેસ્ટ કરો.
 const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -232,6 +252,74 @@ let villageCache = [];
 let allMembersCache = [];
 let filteredMembersCache = [];
 let villageNameMap = {};
+
+function showSignup() {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("signup").style.display = "block";
+  document.getElementById("signupMessage").textContent = "";
+}
+
+function showLogin() {
+  document.getElementById("signup").style.display = "none";
+  document.getElementById("login").style.display = "block";
+  document.getElementById("loginMessage").textContent = "";
+}
+
+async function signupUser() {
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const confirmPassword = document.getElementById("signupConfirmPassword").value;
+  const msg = document.getElementById("signupMessage");
+  const btn = document.getElementById("signupButton");
+
+  msg.className = "message";
+
+  if(!email || !password || !confirmPassword) {
+    msg.textContent = "બધી માહિતી ભરો.";
+    return;
+  }
+
+  if(password.length < 6) {
+    msg.textContent = "Password ઓછામાં ઓછો 6 અક્ષરનો હોવો જોઈએ.";
+    return;
+  }
+
+  if(password !== confirmPassword) {
+    msg.textContent = "બંને Password સરખા નથી.";
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = "Account બનાવવામાં આવી રહ્યું છે...";
+
+  try {
+    const {data,error} = await db.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        emailRedirectTo: window.location.origin
+      }
+    });
+
+    if(error) throw error;
+
+    if(data.session) {
+      await db.auth.signOut();
+    }
+
+    msg.className = "message success";
+    msg.textContent =
+      "તમારું Account બનાવવાની પ્રક્રિયા સફળ થઈ છે. હવે તમારી Email ખોલો અને Verification Link પર ક્લિક કરો. ત્યારબાદ Login કરો.";
+
+    document.getElementById("signupPassword").value = "";
+    document.getElementById("signupConfirmPassword").value = "";
+
+  } catch(error) {
+    msg.textContent = "Signup કરવામાં ભૂલ: " + error.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
@@ -273,7 +361,7 @@ async function loginUser() {
   const btn = document.getElementById("loginButton");
 
   if(!email || !password) {
-    msg.textContent = "ID અને Password બંને ભરો.";
+    msg.textContent = "Email અને Password બંને ભરો.";
     return;
   }
 
@@ -295,6 +383,7 @@ async function loginUser() {
 async function showDashboard(user) {
   isAdmin = user.id === ADMIN_ID;
   document.getElementById("login").style.display = "none";
+  document.getElementById("signup").style.display = "none";
   document.getElementById("app").style.display = "block";
   document.getElementById("role").textContent =
     isAdmin ? "Admin – સંપૂર્ણ પરવાનગી" : "માત્ર માહિતી જોવાની પરવાનગી";
@@ -379,8 +468,6 @@ function fillVillageFilter() {
   select.innerHTML = '<option value="">બધાં ગામ</option>' +
     villageCache.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
   if(villageCache.some(x => String(field(x,"id")) === previous)) select.value = previous;
-
-  // ગામ પ્રમાણે ડાઉનલોડ માટે ગામોની યાદી
   fillVillageSelect("exportVillage");
 }
 
@@ -553,11 +640,8 @@ function printChildrenPDF() {
   printTablePDF(getExportRows(getChildren()),"18 વર્ષથી નાના બાળકોની યાદી");
 }
 
-/* ગામ પ્રમાણે ડાઉનલોડ */
-
 function getSelectedVillageMembers() {
   const villageId = document.getElementById("exportVillage").value;
-
   if (!villageId) {
     alert("પહેલા ગામ પસંદ કરો.");
     return null;
@@ -571,7 +655,6 @@ function getSelectedVillageMembers() {
     alert("આ ગામમાં કોઈ સભ્યની માહિતી મળી નથી.");
     return null;
   }
-
   return members;
 }
 
@@ -583,67 +666,45 @@ function getSelectedVillageName() {
 function exportVillageMembersExcel() {
   const members = getSelectedVillageMembers();
   if (!members) return;
-
   const name = getSelectedVillageName();
-  downloadExcel(
-    getExportRows(members),
-    name + "_સભ્યો.xlsx",
-    "સભ્યો"
-  );
+  downloadExcel(getExportRows(members),name+"_સભ્યો.xlsx","સભ્યો");
 }
 
 function exportVillageMembersPDF() {
   const members = getSelectedVillageMembers();
   if (!members) return;
-
   const name = getSelectedVillageName();
-  printTablePDF(
-    getExportRows(members),
-    name + " ગામના સભ્યોની યાદી"
-  );
+  printTablePDF(getExportRows(members),name+" ગામના સભ્યોની યાદી");
 }
 
 function exportVillageChildrenExcel() {
   const members = getSelectedVillageMembers();
   if (!members) return;
-
   const children = members.filter(x => {
     const age = getAge(field(x,"DOB"));
     return age !== null && age < 18;
   });
-
   if (!children.length) {
     alert("આ ગામમાં 18 વર્ષથી નાના બાળકો મળ્યા નથી.");
     return;
   }
-
   const name = getSelectedVillageName();
-  downloadExcel(
-    getExportRows(children),
-    name + "_બાળકો.xlsx",
-    "બાળકો"
-  );
+  downloadExcel(getExportRows(children),name+"_બાળકો.xlsx","બાળકો");
 }
 
 function exportVillageChildrenPDF() {
   const members = getSelectedVillageMembers();
   if (!members) return;
-
   const children = members.filter(x => {
     const age = getAge(field(x,"DOB"));
     return age !== null && age < 18;
   });
-
   if (!children.length) {
     alert("આ ગામમાં 18 વર્ષથી નાના બાળકો મળ્યા નથી.");
     return;
   }
-
   const name = getSelectedVillageName();
-  printTablePDF(
-    getExportRows(children),
-    name + " ગામનાં બાળકોની યાદી"
-  );
+  printTablePDF(getExportRows(children),name+" ગામનાં બાળકોની યાદી");
 }
 
 async function addVillage() {
