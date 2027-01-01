@@ -4,46 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f4eee7;
- display:flex;
- justify-content:center;
- align-items:center;
- min-height:100vh;
-}
-.login-box{
- background:white;
- width:90%;
- max-width:400px;
- padding:30px;
- border-radius:15px;
- box-shadow:0 4px 18px #0002;
- text-align:center;
-}
-h2{color:#713c20;line-height:1.6}
-p{color:#666}
-input{
- width:100%;
- padding:13px;
- margin:10px 0;
- border:1px solid #ccc;
- border-radius:7px;
- font-size:16px;
-}
-button{
- width:100%;
- padding:13px;
- background:#713c20;
- color:white;
- border:0;
- border-radius:7px;
- font-size:17px;
- cursor:pointer;
-}
+body{font-family:Arial;background:#f4eee7;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0}
+.login-box{background:white;padding:30px;border-radius:15px;width:90%;max-width:380px;text-align:center;box-shadow:0 4px 18px #ccc}
+h2{color:#713c20}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin:10px 0;border-radius:7px;font-size:16px}
+input{border:1px solid #ccc}
+button{background:#713c20;color:white;border:0;cursor:pointer}
+#message{color:#b00020}
 </style>
 </head>
 <body>
@@ -51,13 +20,31 @@ button{
 <h2>શ્રી અખિલ કચ્છ માકપટ રબારી સમાજ</h2>
 <p>વસ્તી ગણતરી એપ્લિકેશન</p>
 <h3>લોગિન કરો</h3>
-
-<input type="text" placeholder="લોગિન ID">
-<input type="password" placeholder="પાસવર્ડ">
-
-<button onclick="alert('લોગિન સુવિધા હજી તૈયાર કરવાની બાકી છે.')">
-લોગિન
-</button>
+<input id="email" type="email" placeholder="ઈમેલ">
+<input id="password" type="password" placeholder="પાસવર્ડ">
+<button onclick="login()">લોગિન</button>
+<p id="message"></p>
 </div>
+
+<script>
+const SUPABASE_URL = "https://hbyygorepydldgfsgfwy.supabase.co/rest/v1/;
+const SUPABASE_KEY = "sb_publishable_plB4hgDi8sikU4EpRtR2ww_7R1X9UZ8";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function login(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+ const msg=document.getElementById("message");
+ msg.textContent="લોગિન થઈ રહ્યું છે...";
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){
+   msg.textContent="લોગિન નિષ્ફળ: "+error.message;
+ }else{
+   msg.style.color="green";
+   msg.textContent="લોગિન સફળ થયું!";
+ }
+}
+</script>
 </body>
 </html>
