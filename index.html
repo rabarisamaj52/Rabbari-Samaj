@@ -195,9 +195,9 @@ async function showDashboard(user) {
 async function loadData() {
   try {
     const [v,f,m] = await Promise.all([
-      db.from("Villages").select("*").order("Id"),
-      db.from("Families").select("*").order("Id"),
-      db.from("Members").select("*").order("Id")
+      db.from("Villages").select("*").order("id"),
+      db.from("Families").select("*").order("id"),
+      db.from("Members").select("*").order("id")
     ]);
 
     if(v.error) throw v.error;
@@ -249,8 +249,8 @@ async function loadData() {
     const villageSelect = document.getElementById("familyVillage");
     const previous = villageSelect.value;
     villageSelect.innerHTML = '<option value="">ગામ પસંદ કરો</option>' +
-      villages.map(x => `<option value="${safe(field(x,"Id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
-    if(villages.some(x => String(field(x,"Id")) === previous)) villageSelect.value = previous;
+      villages.map(x => `<option value="${safe(field(x,"id"))}">${safe(field(x,"Village_Name"))}</option>`).join("");
+    if(villages.some(x => String(field(x,"id")) === previous)) villageSelect.value = previous;
 
   } catch(error) {
     alert("ડેટા લોડ કરવામાં ભૂલ: " + error.message);
@@ -334,14 +334,14 @@ function memberFields(index, isHead=false) {
       <label>લોહીનું જૂથ</label>
       <select data-field="Blood_Group">
         <option value="">પસંદ કરો</option>
-        <option>A+">A+</option>
-        <option>A-">A-</option>
-        <option>B+">B+</option>
-        <option>B-">B-</option>
-        <option>AB+">AB+</option>
-        <option>AB-">AB-</option>
-        <option>O+">O+</option>
-        <option>O-">O-</option>
+        <option value="A+">A+</option>
+        <option value="A-">A-</option>
+        <option value="B+">B+</option>
+        <option value="B-">B-</option>
+        <option value="AB+">AB+</option>
+        <option value="AB-">AB-</option>
+        <option value="O+">O+</option>
+        <option value="O-">O-</option>
       </select>
       ${isHead ? "" : '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">આ સભ્ય દૂર કરો</button>'}
     </div>`;
@@ -421,7 +421,7 @@ async function saveFamily() {
 
     const rows = memberData.map(x => ({
       ...x,
-      Family_Id: family.Id
+      Family_Id: family.id
     }));
 
     const {error:memberError} = await db.from("Members").insert(rows);
