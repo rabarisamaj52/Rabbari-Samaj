@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="gu">
 <head>
@@ -31,7 +30,7 @@ th{background:#e4f1e9}
 .message{color:#b00020;white-space:pre-wrap}
 .success{color:green}
 #app{display:none}
-#login,#signup{display:none}
+#login,#signup,#forgotPassword,#newPasswordPage{display:none}
 .member-box{border:1px solid #cbd8d0;padding:12px;border-radius:9px;margin:12px 0;background:#f9fbf9}
 .member-box h4{margin:4px 0 10px;color:#174c37}
 label{display:block;margin-top:8px;font-weight:bold}
@@ -41,7 +40,6 @@ label{display:block;margin-top:8px;font-weight:bold}
 .export-area{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .auth-note{background:#eaf3ed;padding:12px;border-radius:8px;font-size:14px}
 
-/* HOME PAGE */
 #homePage{
 min-height:55vh;
 display:flex;
@@ -86,7 +84,6 @@ header img{width:85px;height:85px}
 
 <main>
 
-<!-- HOME PAGE -->
 <div id="homePage">
 <div class="home-card">
 <img src="logo.png.jfif" alt="સમાજનો Logo">
@@ -98,20 +95,19 @@ header img{width:85px;height:85px}
 </div>
 </div>
 
-<!-- LOGIN -->
 <div class="card" id="login">
 <h2>લોગિન કરો</h2>
 <input id="email" type="email" placeholder="Email ID">
 <input id="password" type="password" placeholder="Password">
 <button id="loginButton" onclick="loginUser()">લોગિન</button>
 <p id="loginMessage" class="message"></p>
+<button type="button" class="secondary-btn" onclick="showForgotPassword()">Password ભૂલી ગયા છો?</button>
 <hr>
 <h3>નવું Account બનાવવું છે?</h3>
 <button class="secondary-btn" onclick="showSignup()">નવું Account બનાવો</button>
 <button class="cancel-btn" onclick="backHome()">Home Page પર જાઓ</button>
 </div>
 
-<!-- SIGNUP -->
 <div class="card" id="signup">
 <h2>નવું Account બનાવો</h2>
 <p class="auth-note">તમારી Email પર Verification Link મોકલવામાં આવશે. Link પર ક્લિક કર્યા પછી Login કરી શકશો.</p>
@@ -127,7 +123,27 @@ header img{width:85px;height:85px}
 <button class="cancel-btn" onclick="backHome()">Home Page પર જાઓ</button>
 </div>
 
-<!-- DASHBOARD -->
+<div class="card" id="forgotPassword">
+<h2>Password ભૂલી ગયા છો?</h2>
+<p>તમારી Account સાથે જોડાયેલી Email ID લખો. તેના પર Password બદલવાની Link મોકલવામાં આવશે.</p>
+<label>Email ID</label>
+<input id="forgotEmail" type="email" placeholder="તમારી Email ID લખો">
+<button id="forgotButton" onclick="sendPasswordReset()">Reset Link મોકલો</button>
+<p id="forgotMessage" class="message"></p>
+<button class="cancel-btn" onclick="showLogin()">પાછા Login પર જાઓ</button>
+</div>
+
+<div class="card" id="newPasswordPage">
+<h2>નવો Password બનાવો</h2>
+<p>તમારો નવો Password બે વાર લખો.</p>
+<label>નવો Password</label>
+<input id="newPassword" type="password" placeholder="ઓછામાં ઓછા 6 અક્ષર">
+<label>Confirm Password</label>
+<input id="confirmNewPassword" type="password" placeholder="ફરીથી Password લખો">
+<button id="saveNewPasswordButton" onclick="saveNewPassword()">નવો Password સેવ કરો</button>
+<p id="newPasswordMessage" class="message"></p>
+</div>
+
 <div id="app">
 
 <div class="card">
@@ -316,6 +332,71 @@ function showLogin() {
 document.getElementById("signup").style.display = "none";
 document.getElementById("login").style.display = "block";
 document.getElementById("loginMessage").textContent = "";
+}
+
+function hideAllAuthPages(){
+["homePage","login","signup","forgotPassword","newPasswordPage","app"].forEach(function(id){
+const el=document.getElementById(id);
+if(el)el.style.display="none";
+});
+}
+
+function showForgotPassword(){
+hideAllAuthPages();
+document.getElementById("forgotPassword").style.display="block";
+document.getElementById("forgotMessage").textContent="";
+document.getElementById("forgotMessage").className="message";
+document.getElementById("forgotEmail").value=document.getElementById("email").value.trim();
+}
+
+async function sendPasswordReset(){
+const email=document.getElementById("forgotEmail").value.trim();
+const msg=document.getElementById("forgotMessage");
+const btn=document.getElementById("forgotButton");
+if(!email){msg.textContent="તમારી Email ID લખો.";return;}
+btn.disabled=true;
+msg.className="message";
+msg.textContent="Reset Link મોકલવામાં આવી રહી છે...";
+try{
+const {error}=await db.auth.resetPasswordForEmail(email,{
+redirectTo:window.location.origin+window.location.pathname
+});
+if(error)throw error;
+msg.className="message success";
+msg.textContent="જો આ Email સાથે Account હશે, તો Password Reset Link મોકલવામાં આવી છે. Inbox અને Spam તપાસો.";
+}catch(error){
+msg.className="message";
+msg.textContent="Reset Link મોકલવામાં ભૂલ: "+error.message;
+}finally{btn.disabled=false;}
+}
+
+async function saveNewPassword(){
+const password=document.getElementById("newPassword").value;
+const confirmPassword=document.getElementById("confirmNewPassword").value;
+const msg=document.getElementById("newPasswordMessage");
+const btn=document.getElementById("saveNewPasswordButton");
+if(!password||!confirmPassword){msg.textContent="બંને Password ભરો.";return;}
+if(password.length<6){msg.textContent="Password ઓછામાં ઓછો 6 અક્ષરનો હોવો જોઈએ.";return;}
+if(password!==confirmPassword){msg.textContent="બંને Password સરખા નથી.";return;}
+btn.disabled=true;
+msg.className="message";
+msg.textContent="નવો Password સેવ થઈ રહ્યો છે...";
+try{
+const {error}=await db.auth.updateUser({password:password});
+if(error)throw error;
+msg.className="message success";
+msg.textContent="તમારો Password સફળતાપૂર્વક બદલાઈ ગયો છે. હવે નવા Password થી Login કરો.";
+document.getElementById("newPassword").value="";
+document.getElementById("confirmNewPassword").value="";
+await db.auth.signOut();
+setTimeout(function(){
+hideAllAuthPages();
+document.getElementById("login").style.display="block";
+},2000);
+}catch(error){
+msg.className="message";
+msg.textContent="Password બદલવામાં ભૂલ: "+error.message;
+}finally{btn.disabled=false;}
 }
 
 async function signupUser() {
@@ -664,12 +745,25 @@ location.reload();
 setupFamilyForm();
 
 (async function checkLogin(){
+const isRecovery=window.location.hash.includes("type=recovery");
+if(isRecovery){
+hideAllAuthPages();
+document.getElementById("newPasswordPage").style.display="block";
+return;
+}
 const {data,error}=await db.auth.getSession();
 if(error){alert("Login તપાસવામાં ભૂલ: "+error.message);return;}
 if(data.session){
 await showDashboard(data.session.user);
 }
 })();
+
+db.auth.onAuthStateChange(function(event,session){
+if(event==="PASSWORD_RECOVERY"){
+hideAllAuthPages();
+document.getElementById("newPasswordPage").style.display="block";
+}
+});
 </script>
 
 </body>
