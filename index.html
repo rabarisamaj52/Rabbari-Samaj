@@ -66,11 +66,49 @@ margin-bottom:15px;
 .home-card p{font-size:17px;line-height:1.6}
 .home-card button{margin-top:12px}
 
+/* સુધારેલી ડિઝાઇન અને મોબાઇલ સપોર્ટ */
+*{box-sizing:border-box}
+body{line-height:1.5;background:#f3f7f4}
+header{background:linear-gradient(135deg,#123d2c,#20734e);padding:22px 14px;box-shadow:0 3px 12px #0002}
+header h2{margin:10px 0 3px;font-size:clamp(19px,3vw,27px)}
+header h3{margin:3px 0;font-weight:500}
+main{width:min(1200px,100%);margin:20px auto;padding:12px}
+.card{border:1px solid #e5ece7;border-radius:14px;box-shadow:0 3px 14px #173d2b12;padding:20px}
+.card h2,.card h3{color:#174c37;margin-top:0}
+input,select,button{border-radius:8px;border:1px solid #d6e0d9}
+input,select{background:#fff;min-height:44px}
+button{border:0;font-weight:600;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(.94)}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #80c5a0;outline-offset:2px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{border:1px solid #d5e9dc;background:linear-gradient(145deg,#eff8f2,#e1f0e6);font-weight:600}
+.stat strong{font-size:clamp(23px,3vw,32px)}
+th{white-space:nowrap;color:#174c37}
+td,th{vertical-align:middle}
+.table-wrap{border-radius:9px}
+.auth-note{line-height:1.7}
+.home-card{border:1px solid #e2ebe5}
+.home-card img{max-width:40vw}
+#role{font-weight:600;color:#245c3f;background:#edf6ef;padding:10px 12px;border-radius:8px}
+#villageSummaryTable td:nth-child(n+2),#villageSummaryTable th:nth-child(n+2){text-align:center}
+.report-note{font-size:14px;color:#53665a;margin-top:-5px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
 .filter-area,.export-area{grid-template-columns:1fr}
 header img{width:85px;height:85px}
 .home-card{padding:22px 15px}
+main{margin:10px auto;padding:9px}
+.card{padding:15px;margin-bottom:12px}
+.stats{gap:8px}
+.stat{padding:13px 8px;font-size:14px}
+.stat strong{font-size:24px}
+.action-buttons{min-width:130px}
+.action-buttons button{font-size:12px;padding:8px 5px}
+table{font-size:13px}
+th,td{padding:8px 7px}
 }
+@media print{button,.export-area{display:none!important}}
 </style>
 </head>
 
@@ -199,6 +237,21 @@ header img{width:85px;height:85px}
 <table>
 <thead><tr><th>ગામ</th><th>કુટુંબના પ્રથમ સભ્યનું નામ</th></tr></thead>
 <tbody id="families"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3>ગામ પ્રમાણે વસ્તીનો સારાંશ</h3>
+<p class="report-note">દરેક ગામના કુટુંબો, કુલ સભ્યો અને 18 વર્ષથી નાના બાળકોની સંખ્યા.</p>
+<div class="export-area">
+<button class="export-btn" onclick="exportVillageSummaryExcel()">ગામનો રિપોર્ટ Excel ડાઉનલોડ</button>
+<button class="export-btn" onclick="exportVillageSummaryPDF()">ગામનો રિપોર્ટ PDF બનાવો</button>
+</div>
+<div class="table-wrap">
+<table id="villageSummaryTable">
+<thead><tr><th>ગામ</th><th>કુટુંબો</th><th>સભ્યો</th><th>18 વર્ષથી નાના બાળકો</th></tr></thead>
+<tbody id="villageSummary"><tr><td colspan="4">માહિતી લોડ થઈ રહી છે...</td></tr></tbody>
 </table>
 </div>
 </div>
@@ -501,9 +554,28 @@ if(head){const key=villageId+"|"+head.toLowerCase();if(!familyMap.has(key))famil
 });
 document.getElementById("fcount").textContent=familyMap.size;
 document.getElementById("families").innerHTML=Array.from(familyMap.values()).map(x=>`<tr><td>${safe(x.village)}</td><td>${safe(x.head)}</td></tr>`).join("")||'<tr><td colspan="2">હજુ કોઈ કુટુંબ નથી.</td></tr>';
+renderVillageSummary();
 fillVillageSelect("familyVillage");fillVillageSelect("editVillage");fillVillageFilter();applyMemberFilters();
 }catch(error){alert("ડેટા લોડ કરવામાં ભૂલ: "+error.message);}
 }
+
+function getVillageSummaryRows(){
+ return villageCache.map(v=>{
+  const villageId=String(field(v,"id"));
+  const members=allMembersCache.filter(m=>String(field(m,"Village_id"))===villageId);
+  const familySet=new Set(members.map(m=>String(field(m,"Family_head")||"").trim().toLowerCase()).filter(Boolean));
+  const children=members.filter(m=>{const age=getAge(field(m,"DOB"));return age!==null&&age<18;});
+  return {"ગામનું નામ":field(v,"Village_Name")||"","તાલુકો":field(v,"Taluka")||"","જિલ્લો":field(v,"District")||"","કુટુંબોની સંખ્યા":familySet.size,"સભ્યોની સંખ્યા":members.length,"18 વર્ષથી નાના બાળકો":children.length};
+ });
+}
+
+function renderVillageSummary(){
+ const rows=getVillageSummaryRows();
+ document.getElementById("villageSummary").innerHTML=rows.map(r=>`<tr><td>${safe(r["ગામનું નામ"])}</td><td>${r["કુટુંબોની સંખ્યા"]}</td><td>${r["સભ્યોની સંખ્યા"]}</td><td>${r["18 વર્ષથી નાના બાળકો"]}</td></tr>`).join("")||'<tr><td colspan="4">હજુ કોઈ ગામ ઉમેર્યું નથી.</td></tr>';
+}
+
+function exportVillageSummaryExcel(){downloadExcel(getVillageSummaryRows(),"ગામવાર_વસ્તી_રિપોર્ટ.xlsx","ગામવાર રિપોર્ટ");}
+function exportVillageSummaryPDF(){printTablePDF(getVillageSummaryRows(),"ગામવાર વસ્તીનો સારાંશ");}
 
 function fillVillageSelect(elementId) {
 const select=document.getElementById(elementId),previous=select.value;
@@ -743,6 +815,11 @@ location.reload();
 }
 
 setupFamilyForm();
+
+// Login ફોર્મમાં Enter દબાવવાથી Login થાય.
+document.getElementById("password").addEventListener("keydown",function(event){
+ if(event.key==="Enter")loginUser();
+});
 
 (async function checkLogin(){
 const isRecovery=window.location.hash.includes("type=recovery");
